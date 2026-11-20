@@ -1,26 +1,27 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, startTransition, useEffect, useMemo, useState } from "react";
+import { z } from "zod";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     AlertCircle,
-    BriefcaseBusiness,
     ChevronLeft,
     ChevronRight,
     LoaderCircle,
     MapPin,
     Search,
-    SlidersHorizontal,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { InternshipCard, InternshipCardSkeleton } from "@/src/components/Internships/InternshipCard";
+import InternshipDetail from "@/src/components/Internships/InternshipDetail";
 import { InternshipFilters } from "@/src/components/Internships/InternshipsFilters";
 import { internshipService } from "@/src/services/internship";
 import { INTERNSHIP_STATUS, type InternshipSearchQueryParams } from "@/src/types/internship";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 6;
 const SEARCH_DEBOUNCE_MS = 350;
 
 interface SearchTerms {
@@ -30,8 +31,23 @@ interface SearchTerms {
 
 const EMPTY_SEARCH: SearchTerms = { keyword: "", location: "" };
 
+const savedSearchSchema = z.object({
+    searchTerms: z.object({ keyword: z.string(), location: z.string() }),
+    filters: z.object({
+        page: z.number().int().positive().safe(),
+        page_size: z.literal(PAGE_SIZE),
+        work_mode: z.enum(["onsite", "hybrid", "remote"]).optional(),
+        internship_type: z.enum(["paid", "unpaid"]).optional(),
+        duration_unit: z.enum(["months", "weeks"]).optional(),
+        min_stipend: z.number().int().min(0).max(10000000).optional(),
+        eligible_programs: z.string().optional(),
+        eligible_semester: z.string().optional(),
+    }),
+});
+
 export default function InternshipsPage() {
     const queryClient = useQueryClient();
+    const [selectedInternshipId, setSelectedInternshipId] = useState<string | null>(null);
     const [searchTerms, setSearchTerms] = useState<SearchTerms>(EMPTY_SEARCH);
     const [debouncedSearchTerms, applySearchTerms] = useDebouncedValue(
         searchTerms,
@@ -41,6 +57,30 @@ export default function InternshipsPage() {
         page: 1,
         page_size: PAGE_SIZE,
     });
+
+    const [searchRestored, setSearchRestored] = useState(false);
+    useEffect(() => {
+        let saved: z.infer<typeof savedSearchSchema> | undefined;
+        try {
+            const result = savedSearchSchema.safeParse(JSON.parse(sessionStorage.getItem("internship-search") ?? "null"));
+            if (result.success) saved = result.data;
+        } catch { /* Browsing still works when session storage is unavailable. */ }
+        startTransition(() => {
+            if (saved) {
+                setSearchTerms(saved.searchTerms);
+                applySearchTerms(saved.searchTerms);
+                setFilters(saved.filters);
+            }
+            setSearchRestored(true);
+        });
+    }, [applySearchTerms]);
+
+    useEffect(() => {
+        if (!searchRestored) return;
+        try {
+            sessionStorage.setItem("internship-search", JSON.stringify({ searchTerms, filters }));
+        } catch { /* Search remains usable when browser storage is full or disabled. */ }
+    }, [searchRestored, searchTerms, filters]);
 
     const queryParams = useMemo<InternshipSearchQueryParams>(
         () => ({
@@ -70,12 +110,20 @@ export default function InternshipsPage() {
             }
             return result;
         },
+        enabled: searchRestored,
         placeholderData: keepPreviousData,
         retry: 1,
         staleTime: 30_000,
     });
 
     const internships = response?.data ?? [];
+    const selectedInternship = internships.find((internship) => internship.id === selectedInternshipId);
+    const selectInternship = (id: string) => {
+        setSelectedInternshipId(id);
+        if (window.matchMedia("(max-width: 899px)").matches) {
+            requestAnimationFrame(() => document.getElementById("internship-details")?.scrollIntoView({ block: "start" }));
+        }
+    };
     const total = response?.pagination?.total_size ?? internships.length;
     const page = queryParams.page ?? 1;
     const pageSize = queryParams.page_size ?? PAGE_SIZE;
@@ -124,178 +172,141 @@ export default function InternshipsPage() {
         setFilters({ page: 1, page_size: PAGE_SIZE });
     };
 
+    const firstVisiblePage = Math.max(1, Math.min(page - 1, totalPages - 2));
+    const pageNumbers = Array.from({ length: Math.min(totalPages, 3) }, (_, index) => firstVisiblePage + index);
+
     return (
-        <div className="min-h-screen bg-[#f6f8fc] text-slate-950 dark:bg-slate-950 dark:text-white">
-            <section className="bg-[#071b33] text-white">
-                <div className="mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 sm:pb-11 sm:pt-9 lg:px-8">
-                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Find your next internship</h1>
-                    <p className="mt-1.5 text-sm text-slate-300 sm:text-base">
-                        Search verified opportunities by role, skill, or location.
-                    </p>
-                    <form
-                        className="mt-5 grid gap-2 rounded-xl bg-white p-2 text-slate-950 shadow-[0_14px_40px_rgba(0,0,0,0.24)] md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_auto]"
-                        onSubmit={handleSearch}
-                    >
-                        <label className="flex min-w-0 items-center gap-2.5 rounded-lg px-3 focus-within:bg-slate-50">
-                            <Search className="size-5 shrink-0 text-slate-400" />
-                            <Input
-                                aria-label="Search internships"
-                                placeholder="Search by title, skill, or keyword"
-                                className="h-11 border-0 bg-transparent px-0 text-base shadow-none placeholder:text-slate-400 focus-visible:ring-0"
-                                value={searchTerms.keyword}
-                                onChange={(event) => updateSearchTerm("keyword", event.target.value)}
-                            />
-                        </label>
+        <div className="min-h-screen bg-comfy-paper font-sans text-sm leading-normal text-comfy-ink antialiased tabular-nums [color-scheme:light] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-comfy-accent selection:bg-comfy-selection">
+            <a className="absolute -top-20 left-6 z-5 rounded-lg bg-comfy-surface px-4 py-3 focus:top-3" href="#results">Skip to internships</a>
 
-                        <label className="flex min-w-0 items-center gap-2.5 rounded-lg border-t border-slate-100 px-3 focus-within:bg-slate-50 md:border-l md:border-t-0">
-                            <MapPin className="size-5 shrink-0 text-slate-400" />
-                            <Input
-                                aria-label="Filter internships by location"
-                                placeholder="City or remote"
-                                className="h-11 border-0 bg-transparent px-0 text-base shadow-none placeholder:text-slate-400 focus-visible:ring-0"
-                                value={searchTerms.location}
-                                onChange={(event) => updateSearchTerm("location", event.target.value)}
-                            />
-                        </label>
-
-                        <Button
-                            type="submit"
-                            className="h-11 rounded-lg bg-blue-600 px-7 text-sm font-semibold text-white hover:bg-blue-700 md:h-full"
-                        >
-                            <Search className="size-4" />
+            <main className="mx-auto w-[calc(100%-40px)] max-w-[1344px] min-[680px]:w-[calc(100%-64px)] min-[1100px]:w-[calc(100%-96px)] min-[1600px]:max-w-[1600px]">
+                <section className="flex justify-end border-b border-comfy-line py-3" aria-labelledby="page-title">
+                    <h1 id="page-title" className="sr-only">Search internships</h1>
+                    <form className="ml-auto grid w-full max-w-[520px] grid-cols-1 items-center gap-2 min-[680px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]" onSubmit={handleSearch} role="search" aria-label="Search internships">
+                        <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-comfy-border-control bg-comfy-surface px-3 py-1">
+                            <Search className="size-[18px] shrink-0 stroke-[1.5]" aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                                <label className="sr-only" htmlFor="keyword">Role or skill</label>
+                                <Input
+                                    className="block h-7 w-full min-w-0 rounded border-0 bg-transparent p-0 text-sm shadow-none placeholder:text-comfy-muted focus-visible:outline-offset-2 focus-visible:ring-0"
+                                    id="keyword"
+                                    type="search"
+                                    placeholder="Job title, skill, or keyword"
+                                    autoComplete="off"
+                                    value={searchTerms.keyword}
+                                    onChange={(event) => updateSearchTerm("keyword", event.target.value)}
+                                />
+                            </span>
+                        </div>
+                        <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-comfy-border-control bg-comfy-surface px-3 py-1">
+                            <MapPin className="size-[18px] shrink-0 stroke-[1.5]" aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                                <label className="sr-only" htmlFor="location">Location</label>
+                                <Input
+                                    className="block h-7 w-full min-w-0 rounded border-0 bg-transparent p-0 text-sm shadow-none placeholder:text-comfy-muted focus-visible:outline-offset-2 focus-visible:ring-0"
+                                    id="location"
+                                    type="search"
+                                    placeholder="City or remote"
+                                    autoComplete="off"
+                                    value={searchTerms.location}
+                                    onChange={(event) => updateSearchTerm("location", event.target.value)}
+                                />
+                            </span>
+                        </div>
+                        <Button type="submit" className="h-auto min-h-11 gap-2 rounded-lg border border-comfy-accent bg-comfy-accent px-4 py-2 text-sm text-white hover:border-comfy-accent-hover hover:bg-comfy-accent-hover motion-reduce:transition-none">
+                            <Search data-icon="inline-start" aria-hidden="true" />
                             Search
                         </Button>
                     </form>
-                </div>
-            </section>
+                </section>
 
-            <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-                <div className="-mt-5 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-[0_12px_35px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <div className="flex shrink-0 items-center gap-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            <SlidersHorizontal className="size-4 text-blue-600" />
-                            Refine your search
-                        </div>
-                        <div className="hidden h-6 w-px bg-slate-200 dark:bg-slate-700 sm:block" />
+                <div className={cn("grid items-start gap-6 pt-6 pb-8 min-[900px]:grid-cols-[224px_minmax(0,1fr)]", selectedInternship && "min-[900px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] min-[1100px]:grid-cols-[224px_minmax(280px,0.85fr)_minmax(0,1.15fr)]")}>
+                    <div className={cn("min-w-0", selectedInternship && "min-[900px]:col-span-2 min-[1100px]:col-span-1")}>
                         <InternshipFilters filters={filters} onChange={setFilters} />
                     </div>
-                </div>
-
-                <div className="flex flex-col gap-3 pb-6 pt-10 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">Latest opportunities</p>
-                        <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-                            Internships picked for you
-                        </h2>
-                        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                            {isPending
-                                ? "Finding the best available roles..."
-                                : total > 0
-                                    ? `Showing ${resultStart}–${resultEnd} of ${total} opportunities`
-                                    : "Explore roles from verified employers"}
-                        </p>
-                    </div>
-
-                    {isFetching && !isPending && (
-                        <div className="inline-flex items-center gap-2 text-sm font-medium text-blue-600" role="status">
-                            <LoaderCircle className="size-4 animate-spin" />
-                            Updating results
-                        </div>
-                    )}
-                </div>
-
-                <div
-                    className={`transition-opacity duration-200 ${isFetching && !isPending ? "opacity-65" : "opacity-100"}`}
-                    aria-busy={isFetching}
-                >
-                    {isPending && (
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                            {Array.from({ length: 6 }).map((_, index) => (
-                                <InternshipCardSkeleton key={index} />
-                            ))}
-                        </div>
-                    )}
-
-                    {!isPending && isError && (
-                        <div className="overflow-hidden rounded-2xl border border-red-100 bg-white text-center shadow-sm dark:border-red-950 dark:bg-slate-900">
-                            <div className="h-1 bg-linear-to-r from-red-500 to-orange-400" />
-                            <div className="px-6 py-14">
-                                <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
-                                    <AlertCircle className="size-7" />
-                                </span>
-                                <h3 className="mt-5 text-lg font-bold text-slate-950 dark:text-white">We couldn&apos;t load the opportunities</h3>
-                                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">{errorMessage}</p>
-                                <Button
-                                    className="mt-5 bg-blue-600 text-white hover:bg-blue-700"
-                                    onClick={() => void refetch()}
-                                >
-                                    Try again
-                                </Button>
+                    <section className="min-w-0" id="results" aria-labelledby="results-title" tabIndex={-1}>
+                        <div className="mb-5 flex flex-col items-start gap-1">
+                            <h2 className="text-[22px] leading-8 font-medium min-[680px]:text-2xl" id="results-title">Latest opportunities</h2>
+                            <div className="flex flex-wrap items-center gap-2 min-[680px]:gap-4">
+                                {isFetching && !isPending && (
+                                    <span className="text-[13px] text-comfy-muted inline-flex items-center gap-2" role="status">
+                                        <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                                        Updating results
+                                    </span>
+                                )}
+                                <p className="text-[13px] text-comfy-muted" role="status" aria-live="polite">
+                                    {isPending ? "Finding opportunities…" : isError ? "Unable to load opportunities"
+                                        : `Showing ${resultStart}–${resultEnd} of ${total} opportunities`}
+                                </p>
                             </div>
                         </div>
-                    )}
 
-                    {!isPending && !isError && internships.length === 0 && (
-                        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                            <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                                <BriefcaseBusiness className="size-8" />
-                            </span>
-                            <h3 className="mt-5 text-xl font-bold text-slate-950 dark:text-white">No exact matches yet</h3>
-                            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
-                                Try a broader keyword, another location, or clear your filters to see every available internship.
-                            </p>
-                            <Button
-                                variant="outline"
-                                className="mt-6 border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900"
-                                onClick={resetDiscovery}
-                            >
-                                Clear search and filters
-                            </Button>
+                        <div aria-busy={isFetching}>
+                            {isPending && (
+                                <div className="grid grid-cols-1 gap-4">
+                                    {Array.from({ length: PAGE_SIZE }).map((_, index) => <InternshipCardSkeleton key={index} />)}
+                                </div>
+                            )}
+                            {!isPending && isError && (
+                                <div className="rounded-xl border border-comfy-line bg-comfy-surface px-6 py-16 text-center [&_h3]:text-2xl [&_h3]:font-medium [&_p]:mt-2 [&_p]:text-comfy-secondary [&_button]:mt-6" role="alert">
+                                    <AlertCircle className="mx-auto mb-4 size-6" aria-hidden="true" />
+                                    <h3>We couldn&apos;t load the opportunities</h3>
+                                    <p>{errorMessage}</p>
+                                    <Button variant="outline" className="inline-flex h-auto min-h-11 items-center justify-center gap-2 rounded-lg border border-comfy-line bg-comfy-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-comfy-ink hover:border-comfy-border-hover hover:bg-comfy-raised motion-reduce:transition-none" onClick={() => void refetch()}>Try again</Button>
+                                </div>
+                            )}
+                            {!isPending && !isError && internships.length === 0 && (
+                                <div className="rounded-xl border border-comfy-line bg-comfy-surface px-6 py-16 text-center [&_h3]:text-2xl [&_h3]:font-medium [&_p]:mt-2 [&_p]:text-comfy-secondary [&_button]:mt-6">
+                                    <h3>No internships match yet</h3>
+                                    <p>Try another role or location, or clear your filters</p>
+                                    <Button variant="outline" className="inline-flex h-auto min-h-11 items-center justify-center gap-2 rounded-lg border border-comfy-line bg-comfy-surface px-4 py-2 text-[13px] font-medium whitespace-nowrap text-comfy-ink hover:border-comfy-border-hover hover:bg-comfy-raised motion-reduce:transition-none" onClick={resetDiscovery}>Clear search and filters</Button>
+                                </div>
+                            )}
+                            {!isPending && !isError && internships.length > 0 && (
+                                <div className="grid grid-cols-1 gap-4">
+                                    {internships.map((internship) => <InternshipCard key={internship.id} internship={internship} selected={selectedInternship?.id === internship.id} onSelect={selectInternship} />)}
+                                </div>
+                            )}
                         </div>
-                    )}
 
-                    {!isPending && !isError && internships.length > 0 && (
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                            {internships.map((internship) => (
-                                <InternshipCard key={internship.id} internship={internship} />
-                            ))}
-                        </div>
+                        {!isPending && !isError && internships.length > 0 && (
+                            <nav className="mt-6 flex flex-wrap items-center justify-between gap-4 pb-8 min-[680px]:mt-8 min-[680px]:pb-10" aria-label="Internship results pagination">
+                                <p className="text-[13px] text-comfy-muted">Page {page} of {totalPages}</p>
+                                <div className="flex gap-2">
+                                    <Button variant="outline" className="grid size-10 min-w-10 place-items-center rounded-lg border border-comfy-line bg-comfy-surface p-2 text-[13px] text-comfy-ink enabled:hover:border-comfy-border-hover enabled:hover:bg-comfy-raised aria-[current=page]:border-comfy-ink aria-[current=page]:bg-comfy-ink aria-[current=page]:text-white disabled:cursor-default disabled:text-comfy-muted disabled:opacity-45" aria-label="Previous page"
+                                        disabled={page <= 1 || isPlaceholderData}
+                                        onClick={() => setFilters((current) => ({ ...current, page: page - 1 }))}>
+                                        <ChevronLeft aria-hidden="true" />
+                                    </Button>
+                                    {pageNumbers.map((number) => (
+                                        <Button key={number} variant="outline" className="grid size-10 min-w-10 place-items-center rounded-lg border border-comfy-line bg-comfy-surface p-2 text-[13px] text-comfy-ink enabled:hover:border-comfy-border-hover enabled:hover:bg-comfy-raised aria-[current=page]:border-comfy-ink aria-[current=page]:bg-comfy-ink aria-[current=page]:text-white disabled:cursor-default disabled:text-comfy-muted disabled:opacity-45"
+                                            aria-label={`Page ${number}`} aria-current={number === page ? "page" : undefined}
+                                            disabled={isPlaceholderData}
+                                            onClick={() => setFilters((current) => ({ ...current, page: number }))}>
+                                            {number}
+                                        </Button>
+                                    ))}
+                                    <Button variant="outline" className="grid size-10 min-w-10 place-items-center rounded-lg border border-comfy-line bg-comfy-surface p-2 text-[13px] text-comfy-ink enabled:hover:border-comfy-border-hover enabled:hover:bg-comfy-raised aria-[current=page]:border-comfy-ink aria-[current=page]:bg-comfy-ink aria-[current=page]:text-white disabled:cursor-default disabled:text-comfy-muted disabled:opacity-45" aria-label="Next page"
+                                        disabled={page >= totalPages || isPlaceholderData}
+                                        onClick={() => setFilters((current) => ({ ...current, page: page + 1 }))}>
+                                        <ChevronRight aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </nav>
+                        )}
+                    </section>
+                    {selectedInternship && (
+                        <aside id="internship-details" aria-label="Internship details" tabIndex={0}
+                            className="min-h-0 min-w-0 scroll-mt-24 overflow-hidden rounded-xl border border-comfy-line bg-comfy-paper min-[900px]:sticky min-[900px]:top-24 min-[900px]:max-h-[calc(100dvh-11.5rem)] min-[900px]:overflow-y-auto min-[900px]:overscroll-contain">
+                            <InternshipDetail key={selectedInternship.id} id={selectedInternship.id} embedded />
+                        </aside>
                     )}
                 </div>
 
-                {!isPending && !isError && internships.length > 0 && totalPages > 1 && (
-                    <nav
-                        className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row"
-                        aria-label="Internship results pagination"
-                    >
-                        <Button
-                            variant="ghost"
-                            className="w-full justify-center text-slate-600 dark:text-slate-300 sm:w-auto"
-                            disabled={page <= 1 || isPlaceholderData}
-                            onClick={() => setFilters((current) => ({ ...current, page: page - 1 }))}
-                        >
-                            <ChevronLeft className="size-4" />
-                            Previous
-                        </Button>
-
-                        <div className="text-center">
-                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                Page {page} of {totalPages}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-400">{total} total opportunities</p>
-                        </div>
-
-                        <Button
-                            variant="ghost"
-                            className="w-full justify-center text-slate-600 dark:text-slate-300 sm:w-auto"
-                            disabled={page >= totalPages || isPlaceholderData}
-                            onClick={() => setFilters((current) => ({ ...current, page: page + 1 }))}
-                        >
-                            Next
-                            <ChevronRight className="size-4" />
-                        </Button>
-                    </nav>
-                )}
+                <footer className="flex flex-col flex-wrap justify-between gap-x-6 gap-y-2 border-t border-comfy-line pt-5 pb-6 text-[11px] text-comfy-muted min-[680px]:flex-row min-[680px]:pb-7 [&_a:hover]:underline [&_a:hover]:underline-offset-4">
+                    <p>Student Portal <span aria-hidden="true">/</span> Internship explorer</p>
+                    <p className="text-left min-[680px]:text-right">Design <span aria-hidden="true">/</span> Unslop by <a href="https://heydamir.design/unslop" target="_blank" rel="noopener noreferrer">@heydamir</a></p>
+                </footer>
             </main>
         </div>
     );

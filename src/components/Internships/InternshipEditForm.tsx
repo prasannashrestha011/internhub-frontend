@@ -344,7 +344,7 @@ const InternshipEditForm = ({
         return (
             <div className="min-h-screen bg-background px-4 py-10 text-text-primary">
                 <div className="mx-auto max-w-2xl">
-                    <div className="rounded-xl border border-error/25 bg-surface p-8 text-center shadow-sm">
+                    <div className="rounded-xl border border-error/25 bg-surface p-8 text-center">
 
                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error-subtle text-error">
                             !
@@ -382,7 +382,7 @@ const InternshipEditForm = ({
      */
 
     return (
-        <div className="min-h-screen bg-background text-text-primary">
+        <div className="employer-internship-edit min-h-screen bg-background text-text-primary">
 
             {/* HEADER */}
 
@@ -395,6 +395,7 @@ const InternshipEditForm = ({
 
                             <button
                                 type="button"
+                                aria-label="Back to internship"
                                 onClick={() =>
                                     router.back()
                                 }
@@ -404,10 +405,6 @@ const InternshipEditForm = ({
                             </button>
 
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                                    Recruiter
-                                </p>
-
                                 <h1 className="workspace-page-title text-text-primary">
                                     Edit Internship
                                 </h1>
@@ -424,7 +421,7 @@ const InternshipEditForm = ({
                             type="submit"
                             form="internship-edit-form"
                             disabled={saving}
-                            className="hidden items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:opacity-60 sm:flex"
+                            className="hidden items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-60 sm:flex"
                         >
                             <Save className="h-4 w-4" />
 
@@ -1086,13 +1083,13 @@ const Section = ({
     description,
     children,
 }: SectionProps) => (
-    <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+    <section className="employer-form-section overflow-hidden rounded-xl border border-border bg-surface">
 
         <div className="border-b border-border px-6 py-5 sm:px-8">
 
             <div className="flex items-start gap-3">
 
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">
+                <div className="employer-section-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">
                     {icon}
                 </div>
 

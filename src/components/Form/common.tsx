@@ -1,39 +1,59 @@
+import { cn } from "@/lib/utils";
+import { ChevronDown } from "lucide-react";
+import { Field as FormField, FieldLabel } from "@/components/ui/field";
+import { Input as FormInput } from "@/components/ui/input";
+import { Textarea as FormTextarea } from "@/components/ui/textarea";
 
-/* Helpers */
-const inputClassName =
-    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition-all placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900";
-
-export function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+export function Section({ id, title, description, children }: {
+    id: string;
+    title: string;
+    description: string;
+    children: React.ReactNode;
+}) {
     return (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 p-5 sm:p-6">
-                <h2 className="workspace-section-title text-slate-900">{title}</h2>
-                <p className="workspace-meta mt-0.5 text-slate-500">{description}</p>
+        <section className="grid scroll-mt-22 grid-cols-1 items-start gap-4 border-border px-4 py-6 not-first:border-t @[36rem]/profile-editor:px-7 @[36rem]/profile-editor:py-8 @[62rem]/profile-editor:grid-cols-[12rem_minmax(0,1fr)] @[62rem]/profile-editor:gap-7" id={id} aria-labelledby={`${id}-title`} tabIndex={-1}>
+            <div>
+                <h2 className="text-[21px] leading-tight font-medium tracking-tight" id={`${id}-title`}>{title}</h2>
+                <p className="mt-2 text-sm text-text-secondary">{description}</p>
             </div>
-            <div className="p-5 sm:p-6">{children}</div>
-        </div>
-    );
-}
-
-export function Field({ label, required, children, className = "" }: { label: string; required?: boolean; children: React.ReactNode; className?: string }) {
-    return (
-        <div className={`space-y-1.5 ${className}`}>
-            <label className="block text-xs font-medium text-slate-700">
-                {label} {required && <span className="text-red-500">*</span>}
-            </label>
             {children}
-        </div>
+        </section>
     );
 }
 
-export function Input({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-    return <input className={`${inputClassName} ${className}`} {...props} />;
+export function Field({ label, htmlFor, required, optional, children, className }: {
+    label: string;
+    htmlFor: string;
+    required?: boolean;
+    optional?: boolean;
+    children: React.ReactNode;
+    className?: string;
+}) {
+    return (
+        <FormField className={cn("min-w-0 gap-1", className)}>
+            <FieldLabel className="text-sm leading-normal [&_span]:text-xs [&_span]:font-normal [&_span]:text-muted-foreground" htmlFor={htmlFor}>
+                {label}
+                {required && <span aria-hidden="true">Required</span>}
+                {optional && <span>Optional</span>}
+            </FieldLabel>
+            {children}
+        </FormField>
+    );
 }
 
-export function Textarea({ className = "", ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-    return <textarea className={`${inputClassName} ${className}`} {...props} />;
+export function Input({ className, ...props }: React.ComponentProps<typeof FormInput>) {
+    return <FormInput id={props.name} className={cn("min-h-11 rounded-lg border-[#858d84] bg-card px-3 py-2 text-base md:text-base focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary focus-visible:ring-0 user-invalid:border-[#a33131]", className)} {...props} />;
 }
 
-export function Select({ className = "", ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-    return <select className={`${inputClassName} ${className}`} {...props} />;
+export function Textarea({ className, ...props }: React.ComponentProps<typeof FormTextarea>) {
+    return <FormTextarea id={props.name} className={cn("min-h-28 resize-y rounded-lg border-[#858d84] bg-card px-3 py-2 text-base md:text-base field-sizing-fixed focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary focus-visible:ring-0 user-invalid:border-[#a33131]", className)} {...props} />;
+}
+
+export function Select(props: React.ComponentProps<"select">) {
+    return (
+        <div data-form-select>
+            <select id={props.name} {...props} />
+            <ChevronDown aria-hidden="true" />
+        </div>
+    );
 }

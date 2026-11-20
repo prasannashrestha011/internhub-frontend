@@ -1,3 +1,4 @@
+import { requireUser } from "@/src/lib/auth";
 import { Suspense } from "react";
 
 import {
@@ -5,7 +6,9 @@ import {
     RecruiterApplicationsInboxSkeleton,
 } from "@/src/components/Applications/RecruiterApplicationsInbox";
 
-export default function Page() {
+export default async function Page() {
+    await requireUser("employer");
+
     return (
         <Suspense fallback={<RecruiterApplicationsInboxSkeleton />}>
             <RecruiterApplicationsInbox />

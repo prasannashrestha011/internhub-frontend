@@ -139,17 +139,17 @@ const InternshipView = ({ id }: InternshipViewProps) => {
     const isPublished = internship.status === INTERNSHIP_STATUS.PUBLISHED
 
     return (
-        <div className="min-h-screen bg-background text-text-primary">
+        <div className="employer-internship-detail min-h-screen bg-background text-text-primary">
 
             {/* =========================================================
                 HERO
             ========================================================= */}
-            <section className="bg-linear-to-br from-primary-active via-primary to-accent">
+            <section className="border-b border-border bg-surface">
                 <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
 
                     <button
                         onClick={() => router.back()}
-                        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-primary-foreground/80 transition hover:text-primary-foreground"
+                        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition hover:text-primary"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         Back to internships
@@ -162,20 +162,20 @@ const InternshipView = ({ id }: InternshipViewProps) => {
 
                             <StatusBadge status={internship.status} />
 
-                            <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-xs font-medium capitalize text-primary-foreground/80">
+                            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium capitalize text-text-secondary">
                                 {internship.internship_type}
                             </span>
 
-                            <span className="rounded-full bg-primary-foreground/10 px-3 py-1 text-xs font-medium capitalize text-primary-foreground/80">
+                            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium capitalize text-text-secondary">
                                 {internship.work_mode}
                             </span>
                         </div>
 
-                        <h1 className="workspace-page-title text-primary-foreground">
+                        <h1 className="workspace-page-title text-foreground">
                             {internship.title}
                         </h1>
 
-                        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm text-primary-foreground/80">
+                        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm text-text-secondary">
 
                             <div className="flex items-center gap-2">
                                 <MapPin className="h-4 w-4" />
@@ -212,7 +212,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
             ========================================================= */}
             <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
 
-                <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+                <div className="grid gap-8 min-[80rem]:grid-cols-[minmax(0,1fr)_300px]">
 
                     {/* =================================================
                         LEFT CONTENT
@@ -220,7 +220,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                     <div className="min-w-0 space-y-6">
 
                         {/* Description */}
-                        <section className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+                        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                             <SectionTitle
                                 icon={
                                     <BriefcaseBusiness className="h-5 w-5" />
@@ -235,7 +235,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
 
                         {/* Responsibilities */}
                         {internship.responsibilities && (
-                            <section className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+                            <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                                 <SectionTitle
                                     icon={
                                         <CheckCircle2 className="h-5 w-5" />
@@ -250,7 +250,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                         )}
 
                         {/* Requirements */}
-                        <section className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+                        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                             <SectionTitle
                                 icon={
                                     <GraduationCap className="h-5 w-5" />
@@ -290,7 +290,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                         </section>
 
                         {/* Eligibility */}
-                        <section className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+                        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                             <SectionTitle
                                 icon={
                                     <GraduationCap className="h-5 w-5" />
@@ -301,7 +301,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                             <div className="mt-6 grid gap-4 sm:grid-cols-2">
 
                                 <div className="rounded-lg bg-surface-hover p-4">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                                    <p className="text-xs font-medium text-text-muted">
                                         Eligible Programs
                                     </p>
 
@@ -312,7 +312,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                                 </div>
 
                                 <div className="rounded-lg bg-surface-hover p-4">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                                    <p className="text-xs font-medium text-text-muted">
                                         Eligible Semester
                                     </p>
 
@@ -326,7 +326,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
 
                         {/* Benefits */}
                         {internship.benefits && (
-                            <section className="rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+                            <section className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                                 <SectionTitle
                                     icon={
                                         <CheckCircle2 className="h-5 w-5" />
@@ -347,11 +347,11 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                     <aside className="lg:sticky lg:top-6 lg:h-fit">
 
                         {/* Management Card */}
-                        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+                        <div className="overflow-hidden rounded-xl border border-border bg-surface">
 
                             <div className="border-b border-border p-6">
 
-                                <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+                                <p className="text-xs font-medium text-text-muted">
                                     Internship Management
                                 </p>
 
@@ -366,7 +366,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                                             `/recruiter/candidates?internship_id=${internship.id}`
                                         )
                                     }
-                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover"
+                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
                                 >
                                     <Users className="h-4 w-4" />
                                     View Applications
@@ -515,7 +515,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                         </div>
 
                         {/* Employer Card */}
-                        <div className="mt-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
+                        <div className="mt-4 rounded-xl border border-border bg-surface p-5">
 
                             <div className="flex items-center gap-3">
 
@@ -551,7 +551,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                     }}
                 >
                     <div
-                        className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-xl"
+                        className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl"
                         onClick={(e) => e.stopPropagation()}
                     >
 
@@ -657,7 +657,7 @@ const SectionTitle = ({
     return (
         <div className="flex items-center gap-3">
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-subtle text-primary">
+            <div className="employer-section-icon flex h-9 w-9 items-center justify-center rounded-lg bg-primary-subtle text-primary">
                 {icon}
             </div>
 
@@ -723,7 +723,7 @@ const DetailRow = ({
 
             <div className="min-w-0">
 
-                <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                     {label}
                 </p>
 
@@ -755,7 +755,7 @@ const LoadingState = () => {
 
             <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
 
-                <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+                <div className="grid gap-8 min-[80rem]:grid-cols-[minmax(0,1fr)_300px]">
 
                     <div className="space-y-6">
 
@@ -795,7 +795,7 @@ const ErrorState = ({
 
             <div className="flex min-h-[70vh] items-center justify-center px-4">
 
-                <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
+                <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center">
 
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-error-subtle">
                         <BriefcaseBusiness className="h-7 w-7 text-error" />
@@ -811,7 +811,7 @@ const ErrorState = ({
 
                     <button
                         onClick={onBack}
-                        className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover"
+                        className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         Go back

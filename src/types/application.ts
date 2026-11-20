@@ -2,8 +2,6 @@ import type { InternshipStatus } from "./internship";
 
 export const APPLICATION_STATUS = {
     SUBMITTED: "submitted",
-    REVIEWING: "reviewing",
-    SHORTLISTED: "shortlisted",
     ACCEPTED: "accepted",
     REJECTED: "rejected",
     WITHDRAWN: "withdrawn",
@@ -23,7 +21,6 @@ export interface RecruiterCandidate {
     faculty_or_major: string;
     current_semester: string;
     graduation_year: number;
-    availability: string;
     linkedin_url: string;
     github_url: string;
     portfolio_url: string;
@@ -56,11 +53,6 @@ export interface RecruiterApplication {
     status: ApplicationStatus;
     employer_note: string;
     applied_at: string;
-    reviewed_at: string | null;
-    shortlisted_at: string | null;
-    accepted_at: string | null;
-    rejected_at: string | null;
-    withdrawn_at: string | null;
     created_at: string;
     updated_at: string;
     student: RecruiterCandidate | null;
@@ -105,10 +97,7 @@ export interface UpdateRecruiterApplicationStatusInput {
     employer_note?: string;
 }
 
-export type StudentApplicationStatusFilter =
-    | "pending"
-    | "accepted"
-    | "rejected";
+export type StudentApplicationStatusFilter = ApplicationStatus;
 
 export interface StudentApplicationInternship {
     id: string;
@@ -127,11 +116,6 @@ export interface StudentApplicationSummary {
     status: ApplicationStatus;
     employer_note: string;
     applied_at: string;
-    reviewed_at: string | null;
-    shortlisted_at: string | null;
-    accepted_at: string | null;
-    rejected_at: string | null;
-    withdrawn_at: string | null;
     updated_at: string;
     internship: StudentApplicationInternship | null;
 }

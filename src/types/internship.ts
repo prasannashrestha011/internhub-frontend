@@ -49,7 +49,6 @@ export interface Internship {
 
     // Status
     status: InternshipStatus
-    is_active: boolean;
 
     created_at: string;
     updated_at: string;
@@ -83,7 +82,6 @@ export interface CreateInternshipInput {
 }
 
 export interface UpdateInternshipInput extends Partial<CreateInternshipInput> {
-    is_active?: boolean;
 }
 
 export interface InternshipSearchQueryParams {
@@ -97,7 +95,6 @@ export interface InternshipSearchQueryParams {
     min_stipend?: number;
     employer_id?: string;
     exclude_expired?: boolean;
-    is_active?: boolean;
     status?: InternshipStatus;
     page?: number;
     page_size?: number;

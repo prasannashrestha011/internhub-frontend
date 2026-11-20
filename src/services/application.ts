@@ -11,6 +11,7 @@ import type {
 import type { ApiResponse } from "../types/http";
 
 export const applicationService = {
+ async withdrawApplication(id: string) { await apiClient.patch(`/students/me/applications/${id}/withdraw`); },
     async findStudentApplicationForInternship(
         internshipId: string,
         signal?: AbortSignal

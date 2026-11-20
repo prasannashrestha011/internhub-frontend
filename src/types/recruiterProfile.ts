@@ -1,5 +1,4 @@
 import { User } from "./auth";
-import { OrganizationVerification } from "./organizationVerification";
 
 
 export interface RecruiterProfile {
@@ -16,8 +15,7 @@ export interface RecruiterProfile {
   user?: User;
   created_at: string;
   updated_at: string;
-  verification_status: "draft" | "pending" | "approved" | "rejected";
-  verification: OrganizationVerification
+  verification_status: "pending" | "approved" | "rejected";
 }
 
 export interface UpsertRecruiterProfileRequest {

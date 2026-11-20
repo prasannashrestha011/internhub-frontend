@@ -1,312 +1,122 @@
 "use client";
 
+import { useRef, useState } from "react";
+import Link from "next/link";
+import axios from "axios";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText, Trash2, Upload } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { studentService } from "@/src/services/studentProfile";
-import { StudentDocument } from "@/src/types/studentProfile";
-import React, { useEffect, useState, useRef } from "react";
-import {
-    CloudUpload,
-    FileText,
-    Trash2,
-    Check,
-    CircleAlert,
-    LoaderCircle,
-} from "lucide-react";
 
-interface UploadResumeProps {
-    maxSizeMB?: number;
-    accept?: string;
-    onDocumentChange?: () => void;
+export function UploadResume() {
+    const client = useQueryClient();
+    const query = useQuery({
+        queryKey: ["student-resume"],
+        queryFn: async () => (await studentService.getResume()).data,
+        retry: false,
+    });
+    const resume = query.data;
+    const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
+    const [error, setError] = useState("");
+    const [status, setStatus] = useState("");
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const input = useRef<HTMLInputElement>(null);
+
+    async function upload(file: File) {
+        if (busy) return;
+        setStatus("");
+        if (!file.name.toLowerCase().endsWith(".pdf") || file.size > 10 * 1024 * 1024 || file.size === 0) {
+            setError("Choose a non-empty PDF file of at most 10 MiB.");
+            return;
+        }
+        setBusy("saving");
+        setError("");
+        try {
+            const response = await studentService.uploadResume(file);
+            client.setQueryData(["student-resume"], response.data);
+            setStatus(resume ? "Your CV was updated." : "Your CV was uploaded.");
+            await client.invalidateQueries({ queryKey: ["student-resume"] });
+        } catch (err) {
+            setError(axios.isAxiosError(err) ? err.response?.data?.message || "Unable to save your CV. Please try again." : "Unable to save your CV. Please try again.");
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    async function remove() {
+        if (busy) return;
+        setBusy("deleting");
+        setError("");
+        setStatus("");
+        try {
+            await studentService.deleteResume();
+            await client.cancelQueries({ queryKey: ["student-resume"] });
+            client.setQueryData(["student-resume"], null);
+            setDeleteOpen(false);
+            setStatus("Your CV was deleted.");
+        } catch (err) {
+            setError(axios.isAxiosError(err) ? err.response?.data?.message || "Unable to delete your CV. Please try again." : "Unable to delete your CV. Please try again.");
+            setDeleteOpen(false);
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    if (query.isPending) return <div role="status" aria-label="Loading your CV"><Skeleton className="h-40 w-full" /></div>;
+    if (query.isError) {
+        const missingProfile = axios.isAxiosError(query.error) && query.error.response?.status === 404;
+        return <div className="flex flex-col items-start gap-3">
+            <Alert variant="destructive">{missingProfile ? "Create your student profile before uploading a CV." : "Unable to load your CV. Please try again."}</Alert>
+            {missingProfile ? <Link href="/student/profile/upsert" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Create profile</Link> : <Button variant="outline" className="min-h-11" onClick={() => void query.refetch()} disabled={query.isFetching}>{query.isFetching ? "Retrying…" : "Try again"}</Button>}
+        </div>;
+    }
+
+    return <div className="flex flex-col gap-6" aria-busy={busy !== null}>
+        {error && <Alert variant="destructive">{error}</Alert>}
+        {status && <p role="status" className="text-sm">{status}</p>}
+        <input id="resume" name="file" ref={input} type="file" accept="application/pdf,.pdf" hidden disabled={busy !== null} onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void upload(file);
+        }} />
+        <section aria-labelledby="current-cv" className="rounded-xl border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-start gap-3">
+                <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1 basis-48">
+                    <h2 id="current-cv" className="font-semibold">{resume ? "Current CV" : "No CV uploaded yet"}</h2>
+                    {resume ? <>
+                        <p className="mt-1 break-all text-sm">{resume.file_name}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">PDF · {resume.size < 1024 * 1024 ? `${Math.max(1, Math.round(resume.size / 1024))} KiB` : `${(resume.size / (1024 * 1024)).toFixed(1)} MiB`}</p>
+                    </> : <p className="mt-1 text-sm text-muted-foreground">Upload your CV to get ready to apply for internships.</p>}
+                </div>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                    <Button type="button" className="min-h-11" aria-describedby="resume-help" onClick={() => input.current?.click()} disabled={busy !== null}><Upload aria-hidden="true" data-icon="inline-start" />{busy === "saving" ? "Uploading…" : resume ? "Replace CV" : "Upload CV"}</Button>
+                    {resume?.url && <Button nativeButton={false} variant="outline" className="min-h-11" render={<a href={resume.url} target="_blank" rel="noreferrer" />}>View CV<span className="sr-only"> (opens in a new tab)</span></Button>}
+                    {resume && <Dialog open={deleteOpen} onOpenChange={(open) => { if (!busy) setDeleteOpen(open); }}>
+                        <DialogTrigger render={<Button variant="destructive" className="min-h-11 bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive dark:hover:bg-destructive/90" disabled={busy !== null} />}><Trash2 aria-hidden="true" data-icon="inline-start" />Delete CV</DialogTrigger>
+                        <DialogContent showCloseButton={!busy}>
+                            <DialogHeader>
+                                <DialogTitle>Delete your CV?</DialogTitle>
+                                <DialogDescription>This removes your current CV from your profile and applications. You will need to upload another CV before applying for internships again.</DialogDescription>
+                            </DialogHeader>
+                            <p className="break-all text-sm font-medium">{resume.file_name}</p>
+                            <DialogFooter>
+                                <Button variant="outline" className="min-h-11" onClick={() => setDeleteOpen(false)} disabled={busy !== null}>Cancel</Button>
+                                <Button variant="destructive" className="min-h-11 bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive dark:hover:bg-destructive/90" onClick={() => void remove()} disabled={busy !== null}>{busy === "deleting" ? "Deleting…" : "Delete CV"}</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>}
+                </div>
+            </div>
+            <p id="resume-help" className="mt-4 text-sm text-muted-foreground">PDF only, up to 10 MiB.{resume ? " Your current CV stays available until the replacement uploads successfully." : ""}</p>
+            {resume?.url && <iframe
+                src={resume.url}
+                title={`Preview of ${resume.file_name}`}
+                className="mt-5 h-[68vh] min-h-125 w-full bg-surface-muted"
+            />}
+        </section>
+    </div>;
 }
-
-export const UploadResume: React.FC<UploadResumeProps> = ({
-    maxSizeMB = 5,
-    accept = ".pdf,.doc,.docx",
-    onDocumentChange,
-}) => {
-    const [documents, setDocuments] = useState<StudentDocument[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [uploading, setUploading] = useState(false);
-    const [actionId, setActionId] = useState<string | null>(null); // tracks loading state for individual items
-    const [isDragging, setIsDragging] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-    // 1. Fetch document list on mount
-    useEffect(() => {
-        fetchDocuments();
-    }, []);
-
-    async function fetchDocuments() {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await studentService.listDocuments();
-            if (res.success && res.data) {
-                setDocuments(res.data);
-            }
-        } catch {
-            setError("Failed to load documents.");
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    // 2. Validate and upload file
-    async function handleFileUpload(file: File) {
-        setError(null);
-
-        // Validate size
-        if (file.size > maxSizeMB * 1024 * 1024) {
-            setError(`File size exceeds the ${maxSizeMB}MB limit.`);
-            return;
-        }
-
-        // Validate type
-        const allowedExts = accept.split(",").map((ext) => ext.trim().toLowerCase());
-        const fileExt = `.${file.name.split(".").pop()?.toLowerCase()}`;
-        if (!allowedExts.includes(fileExt)) {
-            setError(`Invalid file type. Allowed formats: ${accept.replace(/,/g, ", ")}.`);
-            return;
-        }
-
-        setUploading(true);
-        try {
-            const res = await studentService.uploadDocument(file);
-            if (res.success) {
-                await fetchDocuments();
-                onDocumentChange?.();
-            }
-        } catch {
-            setError("Failed to upload document. Please try again.");
-        } finally {
-            setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-    }
-
-    // 3. Set default document
-    async function handleSetDefault(id: string) {
-        setActionId(id);
-        setError(null);
-        try {
-            const res = await studentService.setDefaultDocument(id);
-            if (res.success) {
-                setDocuments((prev) =>
-                    prev.map((doc) => ({
-                        ...doc,
-                        is_default: doc.id === id,
-                    }))
-                );
-                onDocumentChange?.();
-            }
-        } catch {
-            setError("Failed to set default document.");
-        } finally {
-            setActionId(null);
-        }
-    }
-
-    // 4. Delete document
-    async function handleDelete(id: string) {
-        if (!confirm("Are you sure you want to delete this document?")) return;
-
-        setActionId(id);
-        setError(null);
-        try {
-            const res = await studentService.deleteDocument(id);
-            if (res.success) {
-                setDocuments((prev) => prev.filter((doc) => doc.id !== id));
-                onDocumentChange?.();
-            }
-        } catch {
-            setError("Failed to delete document.");
-        } finally {
-            setActionId(null);
-        }
-    }
-
-    // Drag-and-drop handlers
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        setIsDragging(false);
-        if (e.dataTransfer.files?.[0]) {
-            handleFileUpload(e.dataTransfer.files[0]);
-        }
-    };
-
-    const formatBytes = (bytes: number) => {
-        if (bytes === 0) return "0 Bytes";
-        const k = 1024;
-        const sizes = ["Bytes", "KB", "MB"];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
-    };
-
-    return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div>
-                    <h3 className="workspace-section-title text-slate-900">Resumes & Documents</h3>
-                    <p className="workspace-meta mt-0.5 text-slate-500">
-                        Upload your resume and supporting documents for your internship applications.
-                    </p>
-                </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                    <FileText className="h-5 w-5" />
-                </div>
-            </div>
-
-            {/* Hidden File Input */}
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept={accept}
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
-            />
-
-            {/* Upload Dropzone */}
-            <div
-                onDrop={handleDrop}
-                onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDragging(true);
-                }}
-                onDragLeave={(e) => {
-                    e.preventDefault();
-                    setIsDragging(false);
-                }}
-                onClick={() => !uploading && fileInputRef.current?.click()}
-                className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition-all duration-200 cursor-pointer ${
-                    isDragging
-                        ? "border-blue-500 bg-blue-50"
-                        : "border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/40"
-                } ${uploading ? "pointer-events-none opacity-60" : ""}`}
-            >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100">
-                    {uploading ? (
-                        <LoaderCircle className="h-6 w-6 animate-spin text-blue-600" />
-                    ) : (
-                        <CloudUpload className="h-6 w-6 text-blue-600" />
-                    )}
-                </div>
-
-                {uploading ? (
-                    <>
-                        <p className="mt-3 text-sm font-semibold text-slate-900">Uploading document...</p>
-                        <p className="mt-0.5 text-xs text-slate-400">Please wait while your document is uploaded.</p>
-                    </>
-                ) : (
-                    <>
-                        <p className="mt-3 text-sm text-slate-600">
-                            Drop your document here, or <span className="font-semibold text-blue-600">browse</span>
-                        </p>
-                        <p className="mt-0.5 text-xs text-slate-400">PDF, DOC or DOCX · Maximum {maxSizeMB}MB</p>
-                    </>
-                )}
-            </div>
-
-            {/* Error Alert */}
-            {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700 flex items-center gap-2.5 transition-all">
-                    <CircleAlert className="h-4 w-4 shrink-0 text-red-600" />
-                    <span>{error}</span>
-                </div>
-            )}
-
-            {/* Uploaded Documents Section */}
-            <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                    <h4 className="workspace-section-title text-slate-800">Uploaded Documents</h4>
-                    <span className="inline-flex items-center justify-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                        {documents.length}
-                    </span>
-                </div>
-
-                {loading ? (
-                    <div className="space-y-2.5 animate-pulse">
-                        <div className="h-16 rounded-xl bg-slate-100" />
-                        <div className="h-16 rounded-xl bg-slate-100" />
-                    </div>
-                ) : documents.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                            <FileText className="h-5 w-5" />
-                        </div>
-                        <p className="mt-2 text-xs font-medium text-slate-600">No documents uploaded yet</p>
-                        <p className="mt-0.5 text-xs text-slate-400">Upload your resume to use it for internship applications.</p>
-                    </div>
-                ) : (
-                    <div className="space-y-2">
-                        {documents.map((doc) => (
-                            <div
-                                key={doc.id}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white transition-all duration-200 hover:border-slate-300 hover:shadow-xs"
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                                        <FileText className="h-5 w-5" />
-                                    </div>
-
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <p className="text-sm font-semibold text-slate-800 truncate" title={doc.file_name}>
-                                                {doc.file_name}
-                                            </p>
-                                            {doc.is_default && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-inset ring-blue-200 shrink-0">
-                                                    <Check className="h-3 w-3" />
-                                                    Default
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="text-xs text-slate-400 mt-0.5">
-                                            {formatBytes(doc.size)} · Uploaded {new Date(doc.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Document Actions */}
-                                <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-                                    {!doc.is_default && (
-                                        <button
-                                            type="button"
-                                            disabled={actionId === doc.id}
-                                            onClick={() => handleSetDefault(doc.id)}
-                                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            {actionId === doc.id ? (
-                                                <span className="flex items-center gap-1.5">
-                                                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                                                    Updating...
-                                                </span>
-                                            ) : (
-                                                "Make Default"
-                                            )}
-                                        </button>
-                                    )}
-
-                                    <button
-                                        type="button"
-                                        disabled={actionId === doc.id}
-                                        onClick={() => handleDelete(doc.id)}
-                                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                        title="Delete document"
-                                    >
-                                        {actionId === doc.id ? (
-                                            <LoaderCircle className="h-4 w-4 animate-spin text-slate-400" />
-                                        ) : (
-                                            <Trash2 className="h-4 w-4" />
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-};

@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { ProfilePictureInput } from '../shared/ProfilePictureInput';
 import { EmployerProfile, UpsertEmployerProfileRequest } from '@/src/types/recruiterProfile';
 
 interface Props {
@@ -27,31 +31,8 @@ export const EmployerProfileForm: React.FC<Props> = ({
     const [organizationAbout, setOrganizationAbout] = useState(initialData?.organization_about || '');
 
     const [logoFile, setLogoFile] = useState<File | null>(null);
-    const [logoPreview, setLogoPreview] = useState<string | null>(initialData?.organization_logo || null);
 
     const [formError, setFormError] = useState<string | null>(null);
-    const logoInputRef = useRef<HTMLInputElement>(null);
-
-    const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        if (file.size > 5 * 1024 * 1024) {
-            setFormError('Logo size must be under 5MB.');
-            return;
-        }
-
-        setFormError(null);
-        setLogoFile(file);
-        setLogoPreview(URL.createObjectURL(file));
-    };
-
-    const handleRemoveLogo = () => {
-        setLogoFile(null);
-        setLogoPreview(null);
-        if (logoInputRef.current) logoInputRef.current.value = '';
-    };
-
     const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
         e.preventDefault();
         setFormError(null);
@@ -81,28 +62,25 @@ export const EmployerProfileForm: React.FC<Props> = ({
     };
 
     const inputClass =
-        'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted shadow-sm transition duration-150 ease-in-out focus:border-primary focus:outline-none focus:ring-4 focus:ring-focus-ring/20';
-    const labelClass = 'block text-xs font-semibold uppercase tracking-wider text-text-secondary mb-1.5';
+        'min-h-11 w-full rounded-lg border border-input bg-surface px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted shadow-none transition-colors focus:border-primary focus:outline-none';
+    const labelClass = 'mb-2 block text-sm font-medium text-text-secondary';
 
     return (
         <form
             onSubmit={handleSubmit}
-            className="mx-auto max-w-2xl space-y-6 rounded-3xl border border-border/80 bg-surface p-6 shadow-xl shadow-text-primary/5 sm:p-8"
+            className="employer-profile-form flex w-full flex-col gap-6 rounded-xl border border-border bg-surface p-6 sm:p-8"
         >
             {/* Header */}
             <div className="border-b border-border pb-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary-hover">
-                    Employer Workspace
-                </p>
-                <h2 className="workspace-page-title mt-1 text-text-primary">
-                    {initialData ? 'Update Employer Profile' : 'Setup Employer Profile'}
+                <h2 className="workspace-section-title text-text-primary">
+                    {initialData ? 'Edit company details' : 'Company details'}
                 </h2>
             </div>
 
             {/* Error Alert */}
             {formError && (
-                <div className="flex items-center gap-3 rounded-2xl border border-error/25 bg-error-subtle/70 p-4 text-sm font-medium text-error-active">
-                    <svg className="h-5 w-5 shrink-0 text-error" viewBox="0 0 20 20" fill="currentColor">
+                <div role="alert" className="flex items-center gap-3 rounded-lg border border-error/25 bg-error-subtle/70 p-4 text-sm font-medium text-error-active">
+                    <svg aria-hidden="true" className="h-5 w-5 shrink-0 text-error" viewBox="0 0 20 20" fill="currentColor">
                         <path
                             fillRule="evenodd"
                             d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z"
@@ -115,9 +93,10 @@ export const EmployerProfileForm: React.FC<Props> = ({
 
             {/* Personal role */}
             <div>
-                <label className={labelClass}>Job Designation / Title</label>
-                <input
+                <label htmlFor="designation" className={labelClass}>Job title</label>
+                <Input
                     type="text"
+                    id="designation"
                     value={designation}
                     onChange={(e) => setDesignation(e.target.value)}
                     placeholder="e.g. Lead Technical Recruiter, HR Manager"
@@ -126,57 +105,19 @@ export const EmployerProfileForm: React.FC<Props> = ({
             </div>
 
             {/* Organization Section */}
-            <div className="rounded-2xl border border-border/80 bg-surface-hover/50 p-5 space-y-4">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                    Organization Information
-                </label>
+            <div className="flex flex-col gap-5 border-t border-border pt-6">
+                <h3 className="workspace-section-title">Organization information</h3>
 
-                {/* Logo */}
-                <div>
-                    <label className={labelClass}>Organization Logo</label>
-                    <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept=".png,.jpg,.jpeg,.svg"
-                        onChange={handleLogoChange}
-                        className="hidden"
-                    />
-                    {!logoPreview ? (
-                        <button
-                            type="button"
-                            onClick={() => logoInputRef.current?.click()}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface p-4 text-center transition hover:border-primary hover:bg-primary-subtle/70"
-                        >
-                            <svg className="h-5 w-5 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
-                            </svg>
-                            <span className="text-xs font-semibold text-primary">Upload logo (PNG, JPG, SVG up to 5MB)</span>
-                        </button>
-                    ) : (
-                        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3">
-                            <img src={logoPreview} alt="Organization logo" className="h-12 w-12 shrink-0 rounded-lg border border-border object-contain" />
-                            <span className="flex-1 truncate text-xs text-text-muted">{logoFile?.name || 'Current logo'}</span>
-                            <button
-                                type="button"
-                                onClick={handleRemoveLogo}
-                                className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-muted hover:text-text-secondary"
-                                title="Remove logo"
-                            >
-                                <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-                                </svg>
-                            </button>
-                        </div>
-                    )}
-                </div>
+                <ProfilePictureInput label="Organization logo" value={initialData?.organization_logo} file={logoFile} onChange={setLogoFile} disabled={isSubmitting} />
 
                 {/* Name */}
                 <div>
-                    <label className={labelClass}>
-                        Organization Name <span className="text-primary">*</span>
+                    <label htmlFor="organization-name" className={labelClass}>
+                        Organization name <span className="text-primary">*</span>
                     </label>
-                    <input
+                    <Input
                         type="text"
+                        id="organization-name"
                         value={organizationName}
                         onChange={(e) => setOrganizationName(e.target.value)}
                         placeholder="e.g. Acme Corporation"
@@ -187,9 +128,10 @@ export const EmployerProfileForm: React.FC<Props> = ({
                 {/* Website + Address */}
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label className={labelClass}>Website</label>
-                        <input
+                        <label htmlFor="website" className={labelClass}>Website</label>
+                        <Input
                             type="url"
+                            id="website"
                             value={organizationWebsite}
                             onChange={(e) => setOrganizationWebsite(e.target.value)}
                             placeholder="https://example.com"
@@ -197,9 +139,10 @@ export const EmployerProfileForm: React.FC<Props> = ({
                         />
                     </div>
                     <div>
-                        <label className={labelClass}>Address</label>
-                        <input
+                        <label htmlFor="address" className={labelClass}>Address</label>
+                        <Input
                             type="text"
+                            id="address"
                             value={organizationAddress}
                             onChange={(e) => setOrganizationAddress(e.target.value)}
                             placeholder="City, Country"
@@ -211,9 +154,10 @@ export const EmployerProfileForm: React.FC<Props> = ({
                 {/* Industry + Size */}
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label className={labelClass}>Industry</label>
-                        <input
+                        <label htmlFor="industry" className={labelClass}>Industry</label>
+                        <Input
                             type="text"
+                            id="industry"
                             value={industry}
                             onChange={(e) => setIndustry(e.target.value)}
                             placeholder="e.g. Software, Healthcare"
@@ -221,8 +165,9 @@ export const EmployerProfileForm: React.FC<Props> = ({
                         />
                     </div>
                     <div>
-                        <label className={labelClass}>Organization Size</label>
+                        <label htmlFor="organization-size" className={labelClass}>Organization size</label>
                         <select
+                            id="organization-size"
                             value={organizationSize}
                             onChange={(e) => setOrganizationSize(e.target.value)}
                             className={inputClass}
@@ -237,8 +182,9 @@ export const EmployerProfileForm: React.FC<Props> = ({
 
                 {/* About */}
                 <div>
-                    <label className={labelClass}>About the Organization</label>
-                    <textarea
+                    <label htmlFor="organization-about" className={labelClass}>About the organization</label>
+                    <Textarea
+                        id="organization-about"
                         value={organizationAbout}
                         onChange={(e) => setOrganizationAbout(e.target.value)}
                         placeholder="Brief description of what the organization does..."
@@ -249,42 +195,38 @@ export const EmployerProfileForm: React.FC<Props> = ({
             </div>
 
 
-            {initialData?.verification_status === 'draft' && (
-                <div className="rounded-2xl border border-warning/30 bg-warning-subtle/70 p-4 text-sm font-medium text-warning-active">
-                    Next step: Submit your profile for verification. Once submitted, it will be reviewed by our team.
-                </div>
-            )}
             {initialData?.verification_status === 'pending' && (
-                <div className="rounded-2xl border border-warning/30 bg-warning-subtle/70 p-4 text-sm font-medium text-warning-active">
-                    Your profile is currently under review. You will be notified once it has been verified.
+                <div className="rounded-lg border border-warning/30 bg-warning-subtle/70 p-4 text-sm font-medium text-warning-active">
+                    An admin will review your company profile before you can publish internships.
                 </div>
             )}
 
             {/* Action Buttons */}
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 {onCancel && (
-                    <button
+                    <Button
+                        variant="outline"
                         type="button"
                         onClick={onCancel}
                         disabled={isSubmitting}
-                        className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-secondary shadow-sm transition hover:bg-surface-hover hover:text-text-primary disabled:opacity-50"
+                        className="px-4"
                     >
                         Cancel
-                    </button>
+                    </Button>
                 )}
-                <button
+                <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="gap-2 px-5"
                 >
                     {isSubmitting && (
-                        <svg className="animate-spin h-4 w-4 text-primary-foreground" viewBox="0 0 24 24" fill="none">
+                        <svg aria-hidden="true" className="animate-spin h-4 w-4 text-primary-foreground" viewBox="0 0 24 24" fill="none">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                         </svg>
                     )}
-                    <span>{isSubmitting ? 'Saving...' : 'Save Profile'}</span>
-                </button>
+                    <span>{isSubmitting ? 'Saving...' : 'Save profile'}</span>
+                </Button>
             </div>
         </form>
     );

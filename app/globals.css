@@ -1,6 +1,22 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
 
+@theme {
+  --color-comfy-paper: #f7f7f5;
+  --color-comfy-surface: #ffffff;
+  --color-comfy-raised: #f1f2f0;
+  --color-comfy-ink: #202522;
+  --color-comfy-secondary: #555d57;
+  --color-comfy-muted: #6b726c;
+  --color-comfy-line: #e0e3de;
+  --color-comfy-accent: #2454d6;
+  --color-comfy-accent-hover: #1b43b5;
+  --color-comfy-accent-soft: #edf2ff;
+  --color-comfy-border-control: #cbd1c7;
+  --color-comfy-border-hover: #bdc5ba;
+  --color-comfy-selection: #dbe5ff;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -307,6 +323,174 @@
 }
 
 @layer components {
+  .student-workspace {
+    --background: #f5f7fb;
+    --foreground: #071b33;
+    --primary: #1753e8;
+    --primary-hover: #1243bd;
+    --primary-foreground: #fff;
+    --primary-subtle: #ecf1fe;
+    --card: #fff;
+    --card-foreground: #071b33;
+    --muted: #edf1f7;
+    --muted-foreground: #606f84;
+    --text-secondary: #465970;
+    --border: #dfe5ee;
+    --input: #bec6d3;
+    --ring: #1753e8;
+    color-scheme: light;
+    scrollbar-color: #bbc6d5 #f5f7fb;
+  }
+
+  .student-workspace ::selection {
+    background: #dce5fd;
+    color: #071b33;
+  }
+
+  .student-workspace :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 4px;
+  }
+
+  .student-workspace:has(> :is([data-dashboard-sidebar], [data-profile-editor-sidebar], [data-applications-sidebar])),
+  .student-workspace:is([data-dashboard-sidebar], [data-profile-editor-sidebar], [data-applications-sidebar]) {
+    --background: #f7f7f5;
+    --foreground: #202522;
+    --primary: #2454d6;
+    --primary-hover: #1b43b5;
+    --primary-subtle: #edf2ff;
+    --card-foreground: var(--foreground);
+    --muted: #f1f2f0;
+    --muted-foreground: #6b726c;
+    --text-secondary: #555d57;
+    --text-muted: var(--muted-foreground);
+    --border: #e0e3de;
+    --input: #cbd1c7;
+    --ring: var(--primary);
+    --sidebar-ring: var(--primary);
+    --paper-selection: #dbe5ff;
+    scrollbar-color: var(--input) var(--background);
+  }
+
+  .student-workspace:has(> :is([data-dashboard-sidebar], [data-profile-editor-sidebar], [data-applications-sidebar])) ::selection {
+    background: var(--paper-selection);
+    color: var(--foreground);
+  }
+
+  .student-workspace:has(> [data-profile-editor-sidebar]) > main {
+    container: profile-editor / inline-size;
+  }
+
+  .student-page {
+    @apply mx-auto flex w-full max-w-[1536px] flex-col gap-6 px-5 py-7 sm:px-6 sm:py-8 xl:p-10;
+  }
+
+  .student-heading {
+    @apply flex flex-wrap items-center justify-between gap-6 rounded-xl bg-foreground px-6 py-6 text-white sm:px-8 sm:py-7;
+  }
+
+  .student-heading h1 {
+    @apply text-[28px] leading-tight font-medium tracking-tight sm:text-[32px];
+  }
+
+  .student-heading p {
+    @apply mt-2 max-w-[560px] text-sm leading-relaxed text-[#cbd6e5];
+  }
+
+  .student-heading :focus-visible {
+    outline-color: white;
+  }
+
+  .student-action {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-primary px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 motion-reduce:transition-none;
+  }
+
+  .student-panel {
+    @apply overflow-hidden rounded-xl border border-border bg-card;
+  }
+
+  .student-dashboard {
+    @apply mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-8 min-[60rem]:pt-12;
+  }
+
+  .student-dashboard-heading {
+    @apply mb-6 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6;
+  }
+
+  .student-dashboard-grid {
+    @apply grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-6 min-[68rem]:grid-cols-[minmax(0,1fr)_minmax(272px,32%)];
+  }
+
+  .student-dashboard-support {
+    @apply grid min-w-0 items-start gap-4 sm:grid-cols-2 min-[68rem]:grid-cols-1;
+  }
+
+  .student-dashboard .student-action {
+    @apply min-h-11 whitespace-nowrap text-sm;
+  }
+
+  .student-dashboard .student-action-secondary {
+    @apply border-input bg-card text-foreground hover:bg-muted;
+  }
+
+  .student-workspace:has(> [data-dashboard-sidebar]),
+  .student-workspace[data-dashboard-sidebar] {
+    --background: #f3f4f7;
+    --foreground: #242333;
+    --primary: #4921b5;
+    --primary-hover: #39178f;
+    --primary-subtle: #f0ebfb;
+    --muted: #f0f1f6;
+    --muted-foreground: #737283;
+    --text-secondary: #5f5e71;
+    --border: #e9e8ef;
+  }
+
+  .jobie-dashboard { padding-top: 32px; }
+  .jobie-dashboard h1 { font-size: clamp(26px, 2.2vw, 32px); font-weight: 600; }
+  .jobie-dashboard .student-panel { border-radius: 12px; box-shadow: 0 3px 16px #28204e03; }
+  .dashboard-page-heading .student-action { background: #fff; border-color: var(--border); color: var(--primary); }
+  .dashboard-page-heading .student-action:hover { background: var(--primary-subtle); }
+  .dashboard-next-step { display: flex; align-items: center; gap: 16px; border: 1px solid #dfd6f5; border-radius: 12px; padding: 20px 24px; background: #eee8fa; }
+  .dashboard-next-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #e1d5f5; color: var(--primary); flex-shrink: 0; }
+  .dashboard-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .dashboard-metric { --metric-color: #5429cc; background: var(--metric-color); color: #fff; border-radius: 12px; overflow: hidden; }
+  .dashboard-metric[data-status="submitted"] { --metric-color: #167cc0; }
+  .dashboard-metric[data-status="accepted"] { --metric-color: #12845f; }
+  .dashboard-metric[data-status="rejected"] { --metric-color: #b84a63; }
+  .dashboard-metric[data-status="withdrawn"] { --metric-color: #6a607f; }
+  .dashboard-metric-link { display: grid; height: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 20px 16px; transition: background-color 160ms; }
+  @media (prefers-reduced-motion: reduce) { .dashboard-metric-link { transition: none; } }
+  .dashboard-metric-link:hover { background: #00000014; }
+  .dashboard-metric-link:focus-visible { outline-color: #fff; outline-offset: -5px; }
+  .dashboard-metric-label { font-size: 12px; }
+  .dashboard-metric-link > p:last-child { grid-column: 2; font-size: 32px; line-height: 1; }
+  .dashboard-metric-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffffff50; border-radius: 9px; grid-row: span 2; }
+  .dashboard-company-icon { display: grid; place-items: center; width: 42px; height: 42px; background: var(--primary-subtle); color: var(--primary); border-radius: 9px; flex-shrink: 0; }
+  .dashboard-application:nth-child(2) .dashboard-company-icon { color: #a96316; background: #fff3e0; }
+  .dashboard-application:nth-child(3) .dashboard-company-icon { color: #12845f; background: #e6f6ef; }
+  .dashboard-status[data-status="accepted"] { color: #176446; background: #edf7f1; border-color: transparent; }
+  .dashboard-status[data-status="submitted"] { color: #4b2ba0; background: #f0ebfb; border-color: transparent; }
+  .dashboard-status[data-status="rejected"] { color: #9e3450; background: #fceef1; border-color: transparent; }
+  .dashboard-profile-summary { padding: 24px 0 8px; text-align: center; }
+  .dashboard-profile-avatar { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 14px; border: 4px solid #e7def9; border-top-color: var(--primary); border-right-color: var(--primary); border-radius: 50%; background: #f8f5ff; color: var(--primary); }
+
+  @media (max-width: 75rem) {
+    .dashboard-metric-link { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .dashboard-metric-icon { display: none; }
+    .dashboard-metric-link > p:last-child { grid-column: 1; }
+  }
+  @media (max-width: 40rem) {
+    .dashboard-next-step { flex-wrap: wrap; padding: 18px; }
+    .dashboard-next-step > div { flex-basis: calc(100% - 56px); }
+    .dashboard-next-step .student-action { margin-left: 56px; white-space: normal; }
+    .dashboard-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .dashboard-metric, .dashboard-metrics > .student-panel { grid-column: span 2; }
+    .dashboard-metric:nth-child(n+4), .dashboard-metrics > .student-panel:nth-child(n+4) { grid-column: span 3; }
+    .dashboard-metric-link { padding: 14px 12px; }
+    .dashboard-application .dashboard-company-icon { display: none; }
+  }
+
   /* Shared typography hierarchy for authenticated workspace pages. */
   .workspace-page-title {
     @apply text-2xl leading-tight font-bold tracking-tight sm:text-3xl;

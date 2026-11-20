@@ -6,9 +6,6 @@ import {
     RefreshCw,
     Search,
     SearchX,
-    ShieldCheck,
-    User as UserIcon,
-    Users,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -39,19 +36,8 @@ function initials(name: string) {
 }
 
 function RoleBadge({ role }: { role: string }) {
-    const normalizedRole = role.toLowerCase();
-    const isAdmin = normalizedRole === "admin";
-    const isRecruiter = normalizedRole === "recruiter" || normalizedRole === "employer";
-
-    const styles = isAdmin
-        ? "border-primary/20 bg-primary-subtle text-primary-hover"
-        : isRecruiter
-          ? "border-accent/20 bg-accent-subtle text-accent-hover"
-          : "border-border bg-surface-muted text-secondary-foreground";
-
     return (
-        <Badge variant="outline" className={`gap-1.5 font-semibold capitalize ${styles}`}>
-            {isAdmin ? <ShieldCheck className="size-3" /> : <UserIcon className="size-3" />}
+        <Badge variant="outline" className="rounded border-border bg-surface font-normal text-text-secondary capitalize">
             {role}
         </Badge>
     );
@@ -62,7 +48,7 @@ function UserTableSkeleton() {
         <TableRow key={index} className="border-border hover:bg-transparent">
             <TableCell>
                 <div className="flex items-center gap-3">
-                    <Skeleton className="size-9 rounded-full bg-surface-muted" />
+                    <Skeleton className="size-9 rounded-lg bg-surface-muted" />
                     <Skeleton className="h-4 w-32 bg-surface-muted" />
                 </div>
             </TableCell>
@@ -129,11 +115,10 @@ export default function AdminListUsers() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="admin-page">
             <AdminPageHeader
                 title="User directory"
                 description="Browse registered accounts and identify the people who can access each part of Intern Hub."
-                icon={Users}
                 action={
                     <Button
                         variant="outline"
@@ -148,17 +133,21 @@ export default function AdminListUsers() {
                 }
             />
 
-            <section className="mt-8 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <section aria-label="Registered users" className="mt-8 rounded-xl border border-border bg-surface">
                 <div className="flex flex-col gap-4 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                    <div className="relative w-full sm:max-w-sm">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
-                        <Input
-                            aria-label="Search users"
-                            placeholder="Search by name, email, or role"
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                            className="h-10 border-border bg-background pl-9 text-text-primary"
-                        />
+                    <div className="w-full sm:max-w-sm">
+                        <div className="relative">
+                            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+                            <Input
+                                aria-label="Search users"
+                                aria-describedby="user-search-hint"
+                                placeholder="Search by name, email, or role"
+                                value={query}
+                                onChange={(event) => setQuery(event.target.value)}
+                                className="h-11 pl-9 text-text-primary"
+                            />
+                        </div>
+                        <p id="user-search-hint" className="mt-2 text-xs text-text-muted">Search applies to the current page.</p>
                     </div>
                     <p className="workspace-meta shrink-0 text-text-muted" aria-live="polite">
                         {loading
@@ -185,9 +174,9 @@ export default function AdminListUsers() {
                         </Button>
                     </div>
                 ) : (
-                    <Table className="min-w-180">
+                    <Table className="min-w-180 tabular-nums">
                         <TableHeader>
-                            <TableRow className="border-border bg-surface-muted/60 hover:bg-surface-muted/60">
+                            <TableRow className="border-border bg-muted hover:bg-muted">
                                 <TableHead className="px-5 text-text-secondary">User</TableHead>
                                 <TableHead className="text-text-secondary">Email</TableHead>
                                 <TableHead className="text-text-secondary">Role</TableHead>
@@ -205,10 +194,10 @@ export default function AdminListUsers() {
                                     >
                                         <TableCell className="px-5 py-3.5">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-xs font-bold text-primary-hover ring-1 ring-primary/10">
+                                                <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-medium text-text-secondary">
                                                     {initials(user.full_name) || "U"}
                                                 </div>
-                                                <span className="font-semibold text-text-primary">
+                                                <span className="font-medium text-text-primary">
                                                     {user.full_name}
                                                 </span>
                                             </div>

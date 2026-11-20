@@ -1,74 +1,15 @@
-import { apiClient } from '../api/client';
-import { User } from '../types/auth';
-import { ApiResponse } from '../types/http';
-import {
-    OrganizationVerification,
-    OrganizationVerificationResponse,
-    ReviewOrganizationVerificationRequest,
-} from '../types/organizationVerification';
-
-
+import { apiClient } from "../api/client";
+import type { User } from "../types/auth";
+import type { ApiResponse } from "../types/http";
+import type { EmployerProfile } from "../types/recruiterProfile";
 export const adminService = {
-
-    /*
-     * Admin service for managing users
-     */
-    /*admin: get list of users*/
-    async listUsers(
-        page = 1,
-        pageSize = 10
-    ): Promise<ApiResponse<User[]>> {
-        const response = await apiClient.get<ApiResponse<User[]>>('/admin/users', {
-            params: {
-                page,
-                page_size: pageSize,
-            },
-        });
-
-        return response.data as ApiResponse<User[]>;
+    async listUsers(page = 1, pageSize = 10): Promise<ApiResponse<User[]>> {
+        return (await apiClient.get<ApiResponse<User[]>>("/admin/users", { params: { page, page_size: pageSize } })).data;
     },
-
-    /*
-     * Admin service for managing organization verification requests
-     */
-    // Get organization verification requests
-    async listOrganizationVerifications(
-        page = 1,
-        pageSize = 10,
-        status?: string
-    ): Promise<ApiResponse<OrganizationVerification[]>> {
-        const response = await apiClient.get<
-            ApiResponse<OrganizationVerification[]>
-        >('/admin/organization-verifications', {
-            params: {
-                page,
-                page_size: pageSize,
-                ...(status ? { status } : {}),
-            },
-        });
-
-        return response.data as ApiResponse<OrganizationVerification[]>;
+    async listEmployers(page = 1): Promise<ApiResponse<EmployerProfile[]>> {
+        return (await apiClient.get<ApiResponse<EmployerProfile[]>>("/admin/employers", { params: { page, page_size: 10 } })).data;
     },
-
-    // Get a single organization verification
-    async getOrganizationVerification(
-        id: string
-    ): Promise<OrganizationVerificationResponse> {
-        const response = await apiClient.get<
-            ApiResponse<OrganizationVerificationResponse>
-        >(`/admin/organization-verifications/${id}`);
-
-        return response.data.data;
-    },
-
-    // Review an organization verification
-    async reviewOrganizationVerification(
-        id: string,
-        payload: ReviewOrganizationVerificationRequest
-    ): Promise<void> {
-        await apiClient.put<ApiResponse<null>>(
-            `/admin/organization-verifications/${id}/review`,
-            payload
-        );
+    async updateEmployerApproval(id: string, status: "approved" | "rejected") {
+        await apiClient.put(`/admin/employers/${id}/approval`, { status });
     },
 };

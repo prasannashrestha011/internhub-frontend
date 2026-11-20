@@ -1,131 +1,89 @@
+import { requireUser } from "@/src/lib/auth";
 import Link from "next/link";
-import {
-    ArrowRight,
-    Building2,
-    CheckCircle2,
-    ClipboardCheck,
-    LayoutDashboard,
-    ShieldCheck,
-    Users,
-} from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, ClipboardCheck, ShieldCheck, Users } from "lucide-react";
 import { AdminPageHeader } from "@/src/components/Admin/AdminPageHeader";
 
 const workspaceLinks = [
     {
-        title: "Review organizations",
-        description:
-            "Inspect employer details, check submitted evidence, and approve or reject requests.",
-        href: "/admin/organization-verifications?status=pending",
+        title: "Approve employers",
+        description: "Review employer profiles and approve or reject publishing access.",
+        href: "/admin/employers",
         action: "Open review queue",
         icon: Building2,
-        tone: "bg-warning-subtle text-warning-hover",
     },
     {
         title: "Manage users",
-        description:
-            "Browse the complete user directory and quickly find students, recruiters, or admins.",
+        description: "Browse the complete user directory and quickly find students, recruiters, or admins.",
         href: "/admin/users",
         action: "View user directory",
         icon: Users,
-        tone: "bg-accent-subtle text-accent-hover",
     },
 ];
 
 const workflow = [
     {
         title: "Open the review queue",
-        description: "Start with pending organization submissions.",
+        description: "Open the employer profiles awaiting approval.",
         icon: ClipboardCheck,
     },
     {
-        title: "Validate the evidence",
-        description: "Compare organization details with the submitted document or email.",
+        title: "Read the company profile",
+        description: "Check the company name, contact details, and website.",
         icon: ShieldCheck,
     },
     {
         title: "Record the decision",
-        description: "Approve valid requests or leave a clear reason when rejecting one.",
+        description: "Approve or reject employer access.",
         icon: CheckCircle2,
     },
 ];
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+    await requireUser("admin");
+
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="admin-page">
             <AdminPageHeader
                 title="Overview"
                 description="Review access requests and manage the people using Intern Hub from one focused workspace."
-                icon={LayoutDashboard}
             />
 
-            <section className="mt-8" aria-labelledby="admin-actions-title">
-                <div className="mb-4 flex items-end justify-between gap-4">
-                    <div>
-                        <h2
-                            id="admin-actions-title"
-                            className="workspace-section-title text-text-primary"
-                        >
-                            Admin tools
-                        </h2>
-                        <p className="workspace-body mt-1 text-text-muted">
-                            Choose an area to continue.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                    {workspaceLinks.map(({ title, description, href, action, icon: Icon, tone }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            className="group rounded-2xl border border-border bg-surface p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:p-6"
-                        >
-                            <div className="flex items-start justify-between gap-4">
-                                <span className={`flex size-11 items-center justify-center rounded-xl ${tone}`}>
-                                    <Icon className="size-5" />
-                                </span>
-                                <ArrowRight className="size-5 text-text-disabled transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+            <section className="mt-10" aria-labelledby="admin-actions-title">
+                <h2 id="admin-actions-title" className="workspace-section-title">Admin tools</h2>
+                <p className="workspace-body mt-1 text-text-muted">Choose an area to continue.</p>
+                <div className="mt-5 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                    {workspaceLinks.map(({ title, description, href, action, icon: Icon }) => (
+                        <Link key={href} href={href} className="group flex flex-wrap items-center gap-4 p-5 transition-colors hover:bg-muted sm:flex-nowrap sm:gap-5 sm:p-6">
+                            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-text-secondary">
+                                <Icon className="size-5 stroke-[1.5]" />
+                            </span>
+                            <div className="min-w-0 flex-1 basis-48">
+                                <h3 className="text-base font-medium">{title}</h3>
+                                <p className="workspace-body mt-1 max-w-xl text-text-secondary">{description}</p>
                             </div>
-                            <h3 className="mt-5 text-lg font-semibold text-text-primary transition-colors group-hover:text-primary">
-                                {title}
-                            </h3>
-                            <p className="workspace-body mt-2 text-text-secondary">{description}</p>
-                            <span className="workspace-action mt-5 inline-flex items-center text-primary">
-                                {action}
+                            <span className="flex items-center gap-2 text-sm font-medium text-primary">
+                                {action}<ArrowRight aria-hidden="true" className="size-4 stroke-[1.5]" />
                             </span>
                         </Link>
                     ))}
                 </div>
             </section>
 
-            <section
-                className="mt-8 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
-                aria-labelledby="review-workflow-title"
-            >
-                <div className="border-b border-border px-5 py-4 sm:px-6">
-                    <h2 id="review-workflow-title" className="workspace-section-title text-text-primary">
-                        Verification workflow
-                    </h2>
-                    <p className="workspace-body mt-1 text-text-muted">
-                        A consistent review process keeps employer access decisions clear and auditable.
-                    </p>
-                </div>
-                <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            <section className="mt-10 border-t border-border pt-8" aria-labelledby="review-workflow-title">
+                <h2 id="review-workflow-title" className="workspace-section-title">Employer approval</h2>
+                <p className="workspace-body mt-1 text-text-muted">Employers need admin approval before publishing internships.</p>
+                <ol className="mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
                     {workflow.map(({ title, description, icon: Icon }, index) => (
-                        <div key={title} className="p-5 sm:p-6">
-                            <div className="flex items-center gap-3">
-                                <span className="flex size-9 items-center justify-center rounded-lg bg-primary-subtle text-primary-hover">
-                                    <Icon className="size-4.5" />
-                                </span>
-                                <span className="workspace-meta font-bold tracking-wider text-text-muted uppercase">
-                                    Step {index + 1}
-                                </span>
+                        <li key={title}>
+                            <div className="flex items-center gap-2 text-sm text-text-secondary">
+                                <Icon aria-hidden="true" className="size-[18px] stroke-[1.5]" />
+                                Step {index + 1}
                             </div>
-                            <h3 className="mt-4 font-semibold text-text-primary">{title}</h3>
+                            <h3 className="mt-3 text-sm font-medium">{title}</h3>
                             <p className="workspace-body mt-1 text-text-secondary">{description}</p>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ol>
             </section>
         </div>
     );

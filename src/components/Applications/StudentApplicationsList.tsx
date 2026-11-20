@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     AlertCircle,
     ArrowRight,
@@ -39,9 +39,10 @@ const filters: Array<{
     value: StudentApplicationStatusFilter | "";
 }> = [
     { label: "All", value: "" },
-    { label: "Pending", value: "pending" },
+    { label: "Submitted", value: "submitted" },
     { label: "Accepted", value: "accepted" },
     { label: "Rejected", value: "rejected" },
+    { label: "Withdrawn", value: "withdrawn" },
 ];
 
 const statusDetails: Record<
@@ -49,16 +50,8 @@ const statusDetails: Record<
     { label: string; className: string }
 > = {
     submitted: {
-        label: "Pending",
-        className: "border-blue-200 bg-blue-50 text-blue-700",
-    },
-    reviewing: {
-        label: "Under review",
-        className: "border-violet-200 bg-violet-50 text-violet-700",
-    },
-    shortlisted: {
-        label: "Shortlisted",
-        className: "border-amber-200 bg-amber-50 text-amber-700",
+        label: "Submitted",
+        className: "border-primary/25 bg-primary-subtle text-primary",
     },
     accepted: {
         label: "Accepted",
@@ -70,7 +63,7 @@ const statusDetails: Record<
     },
     withdrawn: {
         label: "Withdrawn",
-        className: "border-slate-200 bg-slate-100 text-slate-600",
+        className: "border-border bg-muted text-text-secondary",
     },
 };
 
@@ -118,34 +111,26 @@ export function StudentApplicationsList() {
     const totalPages = applicationsQuery.data?.pagination?.total_pages ?? 1;
 
     return (
-        <div className="min-h-full bg-slate-50/80 pb-14 text-slate-950">
-            <header className="bg-linear-to-br from-blue-800 via-blue-700 to-indigo-700 text-white">
-                <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-                    <div className="flex items-start gap-4">
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
-                            <BriefcaseBusiness className="size-6" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-100">
-                                Student workspace
-                            </p>
-                            <h1 className="workspace-page-title mt-1">
-                                My applications
-                            </h1>
-                            <p className="workspace-body mt-2 max-w-2xl text-blue-100">
-                                Follow every internship application and see recruiter decisions in one place.
-                            </p>
-                        </div>
-                    </div>
+        <div className="student-dashboard min-h-full pb-14">
+            <header className="mb-6 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <div>
+                    <h1 className="text-3xl font-medium tracking-tight">My applications</h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                        Follow every internship application and see recruiter decisions in one place.
+                    </p>
                 </div>
+                <Link href="/internships" className="student-action">
+                    Browse internships
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
             </header>
 
-            <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-8">
+            <section aria-label="Your applications">
                 <section
                     aria-label="Application status filters"
-                    className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+                    className="rounded-xl border border-border bg-card p-2"
                 >
-                    <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <div className="flex flex-wrap gap-2">
                         {filters.map((filter) => {
                             const isActive = status === filter.value;
                             return (
@@ -159,10 +144,10 @@ export function StudentApplicationsList() {
                                             page: null,
                                         })
                                     }
-                                    className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                                    className={`min-h-11 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none ${
                                         isActive
-                                            ? "bg-blue-600 text-white shadow-sm"
-                                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                            ? "bg-primary-subtle text-primary"
+                                            : "text-text-secondary hover:bg-muted hover:text-foreground"
                                     }`}
                                 >
                                     {filter.label}
@@ -173,14 +158,14 @@ export function StudentApplicationsList() {
                 </section>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-medium text-foreground">
                         {applicationsQuery.isPending
                             ? "Loading applications…"
                             : `${totalItems} ${totalItems === 1 ? "application" : "applications"}`}
                     </p>
                     {applicationsQuery.isFetching && !applicationsQuery.isPending && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600">
-                            <RotateCcw className="size-3 animate-spin" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                            <RotateCcw className="size-3 animate-spin motion-reduce:animate-none" />
                             Refreshing
                         </span>
                     )}
@@ -219,7 +204,7 @@ export function StudentApplicationsList() {
                     !applicationsQuery.error &&
                     applications.length > 0 && (
                         <>
-                            <div className="mt-4 space-y-3">
+                            <div className="mt-4 flex flex-col gap-4">
                                 {applications.map((application) => (
                                     <ApplicationCard
                                         key={application.id}
@@ -238,50 +223,58 @@ export function StudentApplicationsList() {
                             />
                         </>
                     )}
-            </main>
+            </section>
         </div>
     );
 }
 
 function ApplicationCard({ application }: { application: StudentApplicationSummary }) {
     const internship = application.internship;
+    const client = useQueryClient();
+    const withdrawal = useMutation({
+        mutationFn: () => applicationService.withdrawApplication(application.id),
+        onSuccess: () => client.invalidateQueries({queryKey: ["student-applications"]}),
+    });
 
     return (
-        <Card className="gap-0 border border-slate-200 bg-white py-0 shadow-sm transition-shadow hover:shadow-md">
+        <Card className="gap-0 border border-border py-0 shadow-none ring-0">
             <CardContent className="p-0">
                 <div className="flex flex-col gap-4 p-5 sm:p-6">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                         <div className="flex min-w-0 items-start gap-3.5">
-                            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+                            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-text-secondary">
                                 <Building2 className="size-5" />
                             </div>
                             <div className="min-w-0">
-                                <h2 className="workspace-section-title truncate text-slate-900">
+                                <h2 className="text-lg leading-6 font-medium break-words text-foreground">
                                     {internship?.title || "Internship unavailable"}
                                 </h2>
-                                <p className="mt-1 text-sm font-medium text-slate-600">
+                                <p className="mt-1 text-sm text-text-secondary">
                                     {internship?.organization_name || "Organization not available"}
                                 </p>
                             </div>
                         </div>
-                        <ApplicationStatusBadge status={application.status} />
+                        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end"><ApplicationStatusBadge status={application.status} />
+ {application.status === "submitted" && <Button variant="outline" size="sm" className="min-h-11" disabled={withdrawal.isPending} onClick={() => withdrawal.mutate()}>{withdrawal.isPending ? "Withdrawing…" : "Withdraw application"}</Button>}
+ {withdrawal.isError && <p role="alert" className="text-sm text-destructive">Unable to withdraw. Refresh and try again.</p>}
+ </div>
                     </div>
 
-                    <div className="grid gap-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600 sm:grid-cols-3">
+                    <div className="grid gap-3 rounded-lg bg-muted px-4 py-3 text-sm text-text-secondary sm:grid-cols-3">
                         <div className="flex items-center gap-2">
-                            <CalendarDays className="size-4 shrink-0 text-slate-400" />
+                            <CalendarDays className="size-4 shrink-0 text-text-secondary" />
                             <span>
-                                Applied <strong className="font-semibold text-slate-800">{formatDate(application.applied_at)}</strong>
+                                Applied <strong className="font-medium text-foreground">{formatDate(application.applied_at)}</strong>
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <MapPin className="size-4 shrink-0 text-slate-400" />
-                            <span className="truncate">
+                            <MapPin className="size-4 shrink-0 text-text-secondary" />
+                            <span className="break-words">
                                 {internship?.location || "Location not specified"}
                             </span>
                         </div>
                         <div className="flex items-center gap-2 capitalize">
-                            <BriefcaseBusiness className="size-4 shrink-0 text-slate-400" />
+                            <BriefcaseBusiness className="size-4 shrink-0 text-text-secondary" />
                             <span>
                                 {[internship?.work_mode, internship?.internship_type]
                                     .filter(Boolean)
@@ -291,11 +284,11 @@ function ApplicationCard({ application }: { application: StudentApplicationSumma
                     </div>
 
                     {application.employer_note && (
-                        <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
-                            <MessageSquareText className="mt-0.5 size-4 shrink-0 text-blue-600" />
+                        <div className="flex items-start gap-3 rounded-lg border border-border bg-background px-4 py-3">
+                            <MessageSquareText className="mt-0.5 size-4 shrink-0 text-primary" />
                             <div>
-                                <p className="text-xs font-bold text-blue-900">Message from recruiter</p>
-                                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-blue-800">
+                                <p className="text-xs font-medium text-foreground">Message from recruiter</p>
+                                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-text-secondary">
                                     {application.employer_note}
                                 </p>
                             </div>
@@ -303,8 +296,8 @@ function ApplicationCard({ application }: { application: StudentApplicationSumma
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6">
-                    <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 sm:px-6">
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Clock3 className="size-3.5" />
                         Last updated {formatDate(application.updated_at)}
                     </p>
@@ -314,7 +307,7 @@ function ApplicationCard({ application }: { application: StudentApplicationSumma
                             className={buttonVariants({
                                 variant: "ghost",
                                 size: "sm",
-                                className: "gap-1.5 text-blue-700 hover:bg-blue-50 hover:text-blue-800",
+                                className: "min-h-11 gap-1.5 text-primary hover:bg-primary-subtle hover:text-primary-hover",
                             })}
                         >
                             View internship
@@ -355,15 +348,15 @@ function EmptyApplications({
     const label = status ? status[0].toUpperCase() + status.slice(1) : "";
 
     return (
-        <Card className="mt-5 border border-dashed border-slate-300 bg-white shadow-none">
+        <Card className="mt-5 border border-dashed border-border shadow-none ring-0">
             <CardContent className="flex flex-col items-center px-6 py-16 text-center">
-                <div className="flex size-14 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <div className="flex size-14 items-center justify-center rounded-xl bg-muted text-text-secondary">
                     <Inbox className="size-7" />
                 </div>
-                <h2 className="workspace-section-title mt-4 text-slate-900">
+                <h2 className="mt-4 text-lg font-medium text-foreground">
                     {filtered ? `No ${label.toLowerCase()} applications` : "No applications yet"}
                 </h2>
-                <p className="workspace-body mt-2 max-w-md text-slate-500">
+                <p className="workspace-body mt-2 max-w-md text-muted-foreground">
                     {filtered
                         ? `None of your applications are currently ${label.toLowerCase()}. You can switch back to see every application.`
                         : "Once you apply for an internship, its progress and the recruiter’s decision will appear here."}
@@ -388,16 +381,16 @@ function EmptyApplications({
 
 export function StudentApplicationsSkeleton() {
     return (
-        <div className="mt-4 space-y-3" aria-label="Loading applications">
+        <div className="mt-4 flex flex-col gap-4" aria-label="Loading applications">
             {Array.from({ length: 4 }).map((_, index) => (
                 <div
                     key={index}
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+                    className="rounded-xl border border-border bg-card p-5 sm:p-6"
                 >
                     <div className="flex items-start justify-between gap-4">
                         <div className="flex flex-1 items-center gap-3">
                             <Skeleton className="size-11 rounded-xl" />
-                            <div className="w-full max-w-sm space-y-2">
+                            <div className="flex w-full max-w-sm flex-col gap-2">
                                 <Skeleton className="h-5 w-3/4" />
                                 <Skeleton className="h-4 w-1/2" />
                             </div>

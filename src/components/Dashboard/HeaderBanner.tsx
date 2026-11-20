@@ -6,29 +6,29 @@ import React from 'react'
 
 const HeaderBanner = () => {
     return (
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:flex-row sm:items-center">
+        <header className="employer-page-header flex flex-wrap items-start justify-between gap-5">
             <div>
-                <h1 className="workspace-page-title text-text-primary">Recruiter Overview</h1>
+                <h1 className="workspace-page-title text-text-primary">Employer dashboard</h1>
                 <p className="workspace-body mt-1 text-text-muted">
-                    Monitor your active internships openings, track candidate flow, and keep your company profile updated.
+                    Manage your openings, review candidates, and keep your company profile up to date.
                 </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                 <Link
                     href="/recruiter/profile"
-                    className={cn(buttonVariants({ variant: "outline" }), "border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary")}
+                    className={cn(buttonVariants({ variant: "outline" }), "min-h-11 px-4")}
                 >
-                    Edit Profile
+                    Edit profile
                 </Link>
                 <Link
                     href="/recruiter/internships/create"
-                    className={cn(buttonVariants(), "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover")}
+                    className={cn(buttonVariants(), "min-h-11 px-4")}
                 >
                     <Plus className="mr-1 size-4" />
-                    Post New Opening
+                    Post an internship
                 </Link>
             </div>
-        </div>
+        </header>
     )
 }
 

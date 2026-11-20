@@ -1,12 +1,11 @@
 import { create } from "zustand";
+import axios from "axios";
 import { employerService } from "../services/recruiterProfile";
 import { EmployerProfile, UpsertEmployerProfileRequest } from "../types/recruiterProfile";
-import { Company } from "../types/company";
 
 interface RecruiterProfileState {
     isInitialized: boolean;
     profile: EmployerProfile | null;
-    myCompany: Company | null;
     loading: boolean;
     error: string | null;
     initialize: () => Promise<void>;
@@ -21,7 +20,6 @@ export const useRecruiterProfileStore = create<RecruiterProfileState>((set, get)
     profile: null,
     loading: false,
     error: null,
-    myCompany: null,
     initialize: async () => {
         if (get().isInitialized || get().loading) return;
         set({ loading: true, error: null });
@@ -61,29 +59,16 @@ export const useRecruiterProfileStore = create<RecruiterProfileState>((set, get)
         }
     },
     updateLogo: async (logo: File) => {
-        set({ loading: true, error: null });
+        set({ error: null });
         try {
-            console.log("Updating logo with file:", logo);
             const data = await employerService.updateLogo(logo);
-            const url = data.organization_logo;
-
-            if (url) {
-                const current = get().profile;
-                if (!current) {
-                    // no profile to merge into — bail or handle as an error state
-                    set({ loading: false });
-                    return;
-                }
-
-                console.log("Logo updated successfully. New URL:", url);
-                set({
-                    profile: { ...current, organization_logo: url } as EmployerProfile,
-                    loading: false,
-                });
-            }
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } catch (err: any) {
-            set({ error: err.message || "Failed to update logo.", loading: false });
+            set(state => ({ profile: state.profile ? { ...state.profile, organization_logo: data.organization_logo } : null }));
+        } catch (err) {
+            const message = axios.isAxiosError<{ message?: string }>(err)
+                ? err.response?.data?.message || "Company details saved, but the logo upload failed. Please try again."
+                : "Company details saved, but the logo upload failed. Please try again.";
+            set({ error: message });
+            throw new Error(message);
         }
     },
     reset: () => set({ profile: null, loading: false, error: null }),

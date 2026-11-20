@@ -45,7 +45,7 @@ const steps = [
     number: "02",
     title: "Tell your whole story",
     description:
-      "Bring your education, projects, skills, links, and resume together in one polished student profile.",
+      "Share your education, contact details, links, and CV in one student profile.",
   },
   {
     icon: UserRoundCheck,
@@ -65,7 +65,7 @@ const categories = [
 
 const profileHighlights = [
   "Keep your education, skills, and links in one place",
-  "Upload a default resume for faster applications",
+  "Upload your CV for internship applications",
   "Track pending, accepted, and rejected applications",
 ];
 
@@ -218,7 +218,7 @@ export default function Home() {
                     One profile. Your whole potential.
                   </p>
                   <p className="mt-1 text-xs leading-5 text-text-muted">
-                    Skills, education, links, and resume—ready when opportunity
+                    Education, links, and CV—ready when opportunity
                     arrives.
                   </p>
                 </div>
@@ -407,7 +407,7 @@ export default function Home() {
                       Human potential, clearly presented
                     </p>
                     <p className="mt-1 text-xs text-text-muted">
-                      Review profiles, documents, and decisions together.
+                      Review profiles and approve employer access.
                     </p>
                   </div>
                 </div>

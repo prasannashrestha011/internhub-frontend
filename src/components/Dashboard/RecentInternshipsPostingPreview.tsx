@@ -1,94 +1,33 @@
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
-import { ExternalLink, ArrowRight } from 'lucide-react'
-import Link from 'next/link'
-
-import { Badge } from "@/components/ui/badge";
-import { useRouter } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
-import { INTERNSHIP_STATUS, Internship } from '@/src/types/internship';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { internshipService } from '@/src/services/internship';
-import moment from "moment";
-import { cn } from '@/lib/utils';
+import moment from 'moment';
 
-const RecentIntershipsPostingPreview = () => {
-    const router = useRouter()
+export default function RecentInternshipsPostingPreview() {
+    const { data, isPending, error, refetch } = useQuery({
+        queryKey: ['recruiter-internships', 'recent'],
+        queryFn: () => internshipService.listRecentInternship(),
+    });
 
-    const [recentInternships, setRecentInternships] = useState<Internship[]>([])
-    useEffect(() => {
-
-        const fetchRecentInternships = async () => {
-            try {
-
-                const data = await internshipService.listRecentInternship()
-                setRecentInternships(data.data)
-
-            } catch (error) {
-                console.error("Error fetching recent internships:", error);
-            }
-        }
-        fetchRecentInternships()
-    }, [])
-
-    return (
-        <Card className="lg:col-span-2 border-border shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-border">
-                <div>
-                    <CardTitle className="workspace-section-title">Recent Internship Postings</CardTitle>
-                    <CardDescription className="workspace-meta">Overview of your public and private listings</CardDescription>
-                </div>
-                <Link
-                    href="/recruiter/internships/list"
-                    className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary hover:bg-primary-subtle hover:text-primary-hover")}
-                >
-                    View All
-                    <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-            </CardHeader>
-            <CardContent className="p-0">
-                <div className="divide-y divide-border">
-                    {recentInternships.map((internship) => (
-                        <div
-                            key={internship.id}
-                            onClick={() => router.push(`internships/list/${internship.id}`)}
-                            className="p-4 sm:p-5 flex items-center justify-between hover:bg-surface-hover/80 transition-colors cursor-pointer"
-                        >
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <p className="font-semibold text-text-primary text-sm">{internship.title}</p>
-                                    <Badge
-                                        variant="outline"
-                                        className={`border-none capitalize text-xs ${internship.status === INTERNSHIP_STATUS.PUBLISHED
-                                            ? 'bg-primary-subtle text-primary-hover font-semibold'
-                                            : 'bg-surface-muted text-text-secondary'
-                                            }`}
-                                    >
-                                        {internship.status}
-                                    </Badge>
-                                </div>
-                                <p className="text-xs text-text-muted flex items-center gap-2">
-                                    <span>{internship.internship_type}</span>
-                                    <span>•</span>
-                                    <span>Posted {moment(internship.created_at).fromNow()}</span>
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                                {/* <div className="text-right hidden sm:block">
-                                    <p className="text-sm font-semibold text-text-primary">{internship.applicants}</p>
-                                    <p className="text-xs text-text-muted">Applicants</p>
-                                </div> */}
-                                <Button variant="ghost" size="icon" className="text-text-muted hover:text-primary">
-                                    <ArrowRight className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </CardContent>
-        </Card>
-
-    )
+    return <Card className="employer-recent-postings min-w-0 gap-0 py-0">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5 sm:p-6">
+            <div><CardTitle><h2>Recent internship postings</h2></CardTitle><CardDescription className="mt-1">Your latest published and private openings.</CardDescription></div>
+            <Link href="/recruiter/internships/list" className={buttonVariants({ variant: 'ghost' })}>View all <ArrowRight aria-hidden="true" className="size-4" /></Link>
+        </CardHeader>
+        <CardContent className="p-0">
+            {isPending ? <div role="status" className="grid gap-5 p-6" aria-label="Loading recent postings">{[0, 1, 2].map(i => <Skeleton key={i} className="h-14 w-full" />)}</div>
+                : error ? <Alert variant="destructive" className="m-5 w-auto"><AlertDescription><p>Recent postings could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button></AlertDescription></Alert>
+                    : !data?.data.length ? <div className="flex flex-col items-start gap-3 p-6"><p className="text-sm text-text-secondary">No internship postings yet.</p><Link href="/recruiter/internships/create" className={buttonVariants({ variant: 'outline' })}>Create your first internship <ArrowRight aria-hidden="true" className="size-4" /></Link></div>
+                        : <div className="divide-y divide-border">{data.data.map(internship => <Link key={internship.id} href={`/recruiter/internships/list/${internship.id}`} className="employer-posting-row flex min-w-0 items-center justify-between gap-4 p-5 transition-colors hover:bg-muted motion-reduce:transition-none sm:p-6">
+                            <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{internship.title}</span><Badge variant="outline" className="capitalize">{internship.status}</Badge></span><span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"><span className="capitalize">{internship.internship_type}</span><span>Posted {moment(internship.created_at).fromNow()}</span></span></span>
+                            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-text-secondary" />
+                        </Link>)}</div>}
+        </CardContent>
+    </Card>;
 }
-
-export default RecentIntershipsPostingPreview

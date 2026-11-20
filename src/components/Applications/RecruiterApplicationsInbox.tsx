@@ -9,7 +9,6 @@ import {
     GraduationCap,
     MapPin,
     Search,
-    UsersRound,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +22,7 @@ import {
     Select,
     SelectContent,
     SelectItem,
+    SelectGroup,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
@@ -48,8 +48,6 @@ const PAGE_SIZE = 10;
 
 const statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: APPLICATION_STATUS.SUBMITTED, label: "Submitted" },
-    { value: APPLICATION_STATUS.REVIEWING, label: "Reviewing" },
-    { value: APPLICATION_STATUS.SHORTLISTED, label: "Shortlisted" },
     { value: APPLICATION_STATUS.ACCEPTED, label: "Accepted" },
     { value: APPLICATION_STATUS.REJECTED, label: "Rejected" },
     { value: APPLICATION_STATUS.WITHDRAWN, label: "Withdrawn" },
@@ -150,30 +148,14 @@ export function RecruiterApplicationsInbox() {
 
     return (
         <div className="min-h-screen bg-background pb-14 text-text-primary">
-            <header className="bg-linear-to-br from-primary-active via-primary to-accent text-primary-foreground">
-                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                    <div className="flex items-start gap-4">
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/15 ring-1 ring-primary-foreground/20">
-                            <UsersRound className="size-6" />
-                        </div>
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-foreground/80">
-                                Recruiter workspace
-                            </p>
-                            <h1 className="workspace-page-title mt-1">
-                                Candidates
-                            </h1>
-                            <p className="workspace-body mt-2 max-w-2xl text-primary-foreground/80">
-                                Review student applications across all of your internship openings.
-                            </p>
-                        </div>
-                    </div>
-                </div>
+            <header className="recruiter-page !pb-0">
+                <h1 className="workspace-page-title">Candidates</h1>
+                <p className="workspace-body mt-2 max-w-2xl text-text-secondary">Review student applications across all of your internship openings.</p>
             </header>
 
-            <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-                <section className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
-                    <div className="grid gap-3 lg:grid-cols-[minmax(240px,1fr)_260px_210px_auto]">
+            <main className="recruiter-page !pt-6">
+                <section className="employer-candidate-filters rounded-xl border border-border bg-surface p-4">
+                    <div className="grid gap-3 sm:grid-cols-2 min-[76rem]:grid-cols-[minmax(160px,1fr)_minmax(160px,220px)_170px_auto]">
                         <div className="relative">
                             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
                             <Input
@@ -194,10 +176,11 @@ export function RecruiterApplicationsInbox() {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-10 w-full">
-                                <SelectValue placeholder="All internships" />
+                            <SelectTrigger aria-label="Filter by internship" className="h-11 w-full">
+                                <SelectValue>{selectedInternship?.title || "All internships"}</SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                                <SelectGroup>
                                 <SelectItem value="all">All internships</SelectItem>
                                 {selectedInternship &&
                                     !internshipsQuery.data?.some(
@@ -212,6 +195,7 @@ export function RecruiterApplicationsInbox() {
                                         {internship.title}
                                     </SelectItem>
                                 ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
 
@@ -224,16 +208,18 @@ export function RecruiterApplicationsInbox() {
                                 })
                             }
                         >
-                            <SelectTrigger className="h-10 w-full">
-                                <SelectValue placeholder="All statuses" />
+                            <SelectTrigger aria-label="Filter by application status" className="h-11 w-full">
+                                <SelectValue>{statusOptions.find(option => option.value === status)?.label || "All statuses"}</SelectValue>
                             </SelectTrigger>
                             <SelectContent>
+                                <SelectGroup>
                                 <SelectItem value="all">All statuses</SelectItem>
                                 {statusOptions.map((option) => (
                                     <SelectItem key={option.value} value={option.value}>
                                         {option.label}
                                     </SelectItem>
                                 ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
 
@@ -321,7 +307,7 @@ function ApplicationsTable({
     applications: RecruiterApplicationSummary[];
 }) {
     return (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
             <Table>
                 <TableHeader className="bg-surface-hover">
                     <TableRow>
@@ -400,8 +386,6 @@ function ApplicationsTable({
 export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
     const styles: Record<ApplicationStatus, string> = {
         submitted: "border-primary/25 bg-primary-subtle text-primary-hover",
-        reviewing: "border-info/25 bg-info-subtle text-info-hover",
-        shortlisted: "border-warning/30 bg-warning-subtle text-warning-active",
         accepted: "border-success/25 bg-success-subtle text-success-hover",
         rejected: "border-error/25 bg-error-subtle text-error",
         withdrawn: "border-border bg-surface-muted text-text-secondary",
@@ -450,7 +434,7 @@ function EmptyApplications({
 
 function ApplicationsTableSkeleton() {
     return (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-xl border border-border bg-surface p-5">
             <div className="space-y-5">
                 {Array.from({ length: 5 }).map((_, index) => (
                     <div key={index} className="grid grid-cols-[2fr_2fr_2fr_1fr_1fr] gap-5">
@@ -470,8 +454,8 @@ export function RecruiterApplicationsInboxSkeleton() {
     return (
         <div className="min-h-screen bg-background">
             <div className="h-48 animate-pulse bg-surface-muted" />
-            <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-                <Skeleton className="h-18 rounded-2xl" />
+            <div className="recruiter-page !pt-6">
+                <Skeleton className="h-18 rounded-xl" />
                 <ApplicationsTableSkeleton />
             </div>
         </div>

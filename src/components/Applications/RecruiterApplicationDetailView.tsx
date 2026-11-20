@@ -7,7 +7,6 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     CheckCircle2,
-    Clock3,
     ExternalLink,
     FileQuestion,
     FileText,
@@ -52,8 +51,6 @@ type Decision = Extract<ApplicationStatus, "accepted" | "rejected">;
 
 const activeStatuses: ApplicationStatus[] = [
     APPLICATION_STATUS.SUBMITTED,
-    APPLICATION_STATUS.REVIEWING,
-    APPLICATION_STATUS.SHORTLISTED,
 ];
 
 export default function RecruiterApplicationDetailView({ id }: { id: string }) {
@@ -147,13 +144,13 @@ export default function RecruiterApplicationDetailView({ id }: { id: string }) {
     const canDecide = activeStatuses.includes(application.status);
 
     return (
-        <div className="min-h-screen bg-background pb-14 text-text-primary">
-            <header className="bg-primary-active text-primary-foreground">
+        <div className="employer-candidate-detail min-h-screen bg-background pb-14 text-text-primary">
+            <header className="border-b border-border bg-surface">
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                     <button
                         type="button"
                         onClick={() => router.back()}
-                        className="inline-flex items-center gap-2 text-sm font-semibold text-primary-foreground/75 transition hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring/40"
+                        className="inline-flex items-center gap-2 text-sm font-semibold min-h-11 text-text-secondary transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring/40"
                     >
                         <ArrowLeft className="size-4" />
                         Back to candidates
@@ -167,25 +164,25 @@ export default function RecruiterApplicationDetailView({ id }: { id: string }) {
                                     <ApplicationStatusBadge status={application.status} />
                                     <Badge
                                         variant="outline"
-                                        className="border-primary-foreground/20 bg-primary-foreground/10 capitalize text-primary-foreground"
+                                        className="border-border bg-muted capitalize text-text-secondary"
                                     >
                                         {internship?.work_mode || "Internship"}
                                     </Badge>
                                 </div>
-                                <h1 className="workspace-page-title mt-3 truncate">
+                                <h1 className="workspace-page-title mt-3 break-words">
                                     {candidate?.full_name || "Unnamed candidate"}
                                 </h1>
-                                <p className="mt-2 flex items-center gap-2 text-sm text-text-disabled">
-                                    <BriefcaseBusiness className="size-4 text-primary-foreground/70" />
+                                <p className="mt-2 flex items-center gap-2 text-sm text-text-secondary">
+                                    <BriefcaseBusiness className="size-4 text-text-secondary" />
                                     Applied for {internship?.title || "an internship"}
                                 </p>
                             </div>
                         </div>
-                        <div className="text-sm text-text-disabled md:text-right">
-                            <p className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">
+                        <div className="text-sm text-text-secondary md:text-right">
+                            <p className="text-xs text-text-muted">
                                 Applied
                             </p>
-                            <p className="mt-1 font-semibold text-primary-foreground">
+                            <p className="mt-1 font-semibold text-foreground">
                                 {formatDateTime(application.applied_at)}
                             </p>
                         </div>
@@ -193,7 +190,7 @@ export default function RecruiterApplicationDetailView({ id }: { id: string }) {
                 </div>
             </header>
 
-            <main className="mx-auto grid max-w-7xl items-start gap-7 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
+            <main className="mx-auto grid max-w-7xl items-start gap-7 px-4 py-8 sm:px-6 min-[80rem]:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
                 <div className="min-w-0 space-y-6">
                     <ProfileSection application={application} />
                     <DocumentSection detail={detail} onRefresh={() => void detailQuery.refetch()} />
@@ -206,7 +203,6 @@ export default function RecruiterApplicationDetailView({ id }: { id: string }) {
                         onAccept={() => openDecisionDialog(APPLICATION_STATUS.ACCEPTED)}
                         onReject={() => openDecisionDialog(APPLICATION_STATUS.REJECTED)}
                     />
-                    <ApplicationTimeline application={application} />
                     <InternshipCard application={application} />
                 </aside>
             </main>
@@ -234,10 +230,9 @@ function ProfileSection({ application }: { application: RecruiterApplication }) 
     ].map((link) => ({ ...link, href: normalizeExternalURL(link.value) }));
 
     return (
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
+        <section className="rounded-xl border border-border bg-surface p-5 sm:p-7">
             <SectionHeading
                 icon={<UserRound className="size-5" />}
-                eyebrow="Candidate profile"
                 title="Background and contact"
             />
 
@@ -249,21 +244,21 @@ function ProfileSection({ application }: { application: RecruiterApplication }) 
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <InfoPanel
-                    icon={<GraduationCap className="size-5 text-primary" />}
+                    icon={<GraduationCap className="size-5 text-text-secondary" />}
                     label="Education"
                     value={
                         [candidate?.degree, candidate?.faculty_or_major]
                             .filter(Boolean)
-                            .join(" · ") || "Not provided"
+                            .join(", ") || "Not provided"
                     }
                 />
                 <InfoPanel
-                    icon={<GraduationCap className="size-5 text-accent" />}
+                    icon={<GraduationCap className="size-5 text-text-secondary" />}
                     label="College"
                     value={candidate?.college_name || "Not provided"}
                 />
                 <InfoPanel
-                    icon={<CalendarDays className="size-5 text-warning-hover" />}
+                    icon={<CalendarDays className="size-5 text-text-secondary" />}
                     label="Study progress"
                     value={
                         [
@@ -273,21 +268,16 @@ function ProfileSection({ application }: { application: RecruiterApplication }) 
                                 : "",
                         ]
                             .filter(Boolean)
-                            .join(" · ") || "Not provided"
+                            .join(", ") || "Not provided"
                     }
                 />
                 <InfoPanel
-                    icon={<Clock3 className="size-5 text-success" />}
-                    label="Availability"
-                    value={candidate?.availability || "Not provided"}
-                />
-                <InfoPanel
-                    icon={<MapPin className="size-5 text-error" />}
+                    icon={<MapPin className="size-5 text-text-secondary" />}
                     label="Location"
                     value={candidate?.location || "Not provided"}
                 />
                 <InfoPanel
-                    icon={<Phone className="size-5 text-accent" />}
+                    icon={<Phone className="size-5 text-text-secondary" />}
                     label="Phone"
                     value={candidate?.phone || "Not provided"}
                 />
@@ -332,11 +322,10 @@ function DocumentSection({
     );
 
     return (
-        <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
             <div className="flex flex-col justify-between gap-4 border-b border-border p-5 sm:flex-row sm:items-center sm:p-7">
                 <SectionHeading
                     icon={<FileText className="size-5" />}
-                    eyebrow="Application document"
                     title="Default resume"
                 />
                 {documentURL && document && (
@@ -357,9 +346,9 @@ function DocumentSection({
                     <div className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-text-muted">
                         <FileQuestion className="size-6" />
                     </div>
-                    <h3 className="workspace-section-title mt-4 text-text-primary">No default document</h3>
+                    <h3 className="workspace-section-title mt-4 text-text-primary">No CV available</h3>
                     <p className="workspace-body mt-1 max-w-sm text-text-muted">
-                        This candidate has not selected a default resume or supporting document.
+                        This candidate has not uploaded a CV.
                     </p>
                 </div>
             )}
@@ -369,7 +358,7 @@ function DocumentSection({
                     <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-hover px-5 py-3 text-xs text-text-secondary sm:px-7">
                         <span className="font-semibold text-text-primary">{document.file_name}</span>
                         <span>
-                            {document.mime_type || "Unknown file type"} · {formatFileSize(document.size)}
+                            {document.mime_type || "Unknown file type"}, {formatFileSize(document.size)}
                         </span>
                     </div>
 
@@ -432,14 +421,10 @@ function DecisionCard({
     onReject: () => void;
 }) {
     return (
-        <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-            <div className="h-1 bg-linear-to-r from-primary via-accent to-success" />
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
             <div className="p-5 sm:p-6">
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">
-                    Application decision
-                </p>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                    <h2 className="workspace-section-title text-text-primary">Current status</h2>
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="workspace-section-title text-text-primary">Application decision</h2>
                     <ApplicationStatusBadge status={application.status} />
                 </div>
 
@@ -476,7 +461,7 @@ function DecisionCard({
 
                 {application.employer_note && (
                     <div className="mt-5 border-t border-border pt-4">
-                        <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
+                        <p className="text-xs font-medium text-text-secondary">
                             Message to student
                         </p>
                         <p className="mt-2 whitespace-pre-line text-sm leading-6 text-text-secondary">
@@ -489,42 +474,11 @@ function DecisionCard({
     );
 }
 
-function ApplicationTimeline({ application }: { application: RecruiterApplication }) {
-    const events = [
-        { label: "Application submitted", date: application.applied_at },
-        { label: "Review started", date: application.reviewed_at },
-        { label: "Shortlisted", date: application.shortlisted_at },
-        { label: "Accepted", date: application.accepted_at },
-        { label: "Rejected", date: application.rejected_at },
-        { label: "Withdrawn", date: application.withdrawn_at },
-    ].filter((event): event is { label: string; date: string } => Boolean(event.date));
-
-    return (
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
-            <h2 className="workspace-section-title text-text-primary">Application timeline</h2>
-            <div className="mt-4 space-y-4">
-                {events.map((event, index) => (
-                    <div key={event.label} className="flex gap-3">
-                        <div className="flex flex-col items-center">
-                            <span className="mt-1 size-2.5 rounded-full bg-primary ring-4 ring-primary-subtle" />
-                            {index < events.length - 1 && <span className="mt-1 h-full w-px bg-surface-muted" />}
-                        </div>
-                        <div className="pb-1">
-                            <p className="text-sm font-semibold text-text-primary">{event.label}</p>
-                            <p className="mt-0.5 text-xs text-text-muted">{formatDateTime(event.date)}</p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </section>
-    );
-}
-
 function InternshipCard({ application }: { application: RecruiterApplication }) {
     const internship = application.internship;
     return (
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">
+        <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+            <p className="text-xs font-medium text-text-secondary">
                 Applied internship
             </p>
             <h2 className="workspace-section-title mt-2 text-text-primary">
@@ -539,7 +493,7 @@ function InternshipCard({ application }: { application: RecruiterApplication }) 
                     <BriefcaseBusiness className="size-4 text-primary" />
                     {[internship?.work_mode, internship?.internship_type]
                         .filter(Boolean)
-                        .join(" · ") || "Details unavailable"}
+                        .join(", ") || "Details unavailable"}
                 </p>
             </div>
             {internship && (
@@ -645,23 +599,18 @@ function DecisionDialog({
 
 function SectionHeading({
     icon,
-    eyebrow,
     title,
 }: {
     icon: ReactNode;
-    eyebrow: string;
     title: string;
 }) {
     return (
         <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
+            <div className="flex size-8 shrink-0 items-center justify-center text-text-secondary">
                 {icon}
             </div>
             <div>
-                <p className="text-xs font-bold uppercase tracking-[0.13em] text-primary">
-                    {eyebrow}
-                </p>
-                <h2 className="workspace-section-title mt-0.5 text-text-primary">{title}</h2>
+                <h2 className="workspace-section-title text-text-primary">{title}</h2>
             </div>
         </div>
     );
@@ -677,10 +626,10 @@ function InfoPanel({
     value: string;
 }) {
     return (
-        <div className="flex gap-3 rounded-xl border border-border bg-surface-hover/80 p-4">
+        <div className="flex gap-3 py-3">
             <div className="mt-0.5 shrink-0">{icon}</div>
             <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-text-muted">{label}</p>
+                <p className="text-xs font-medium text-text-secondary">{label}</p>
                 <p className="mt-1 text-sm font-semibold leading-6 text-text-secondary">{value}</p>
             </div>
         </div>
@@ -696,7 +645,7 @@ function CandidateMark({ name }: { name?: string }) {
             .map((part) => part[0]?.toUpperCase())
             .join("") || "?";
     return (
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-bold text-primary-foreground ring-4 ring-primary-foreground/10">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-primary text-xl font-bold text-primary-foreground ring-4 ring-primary-foreground/10">
             {initials}
         </div>
     );
@@ -708,12 +657,12 @@ function ApplicationDetailSkeleton() {
             <div className="h-64 animate-pulse bg-primary-active/70" />
             <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 lg:grid-cols-[1fr_360px]">
                 <div className="space-y-6">
-                    <Skeleton className="h-80 rounded-2xl" />
-                    <Skeleton className="h-120 rounded-2xl" />
+                    <Skeleton className="h-80 rounded-xl" />
+                    <Skeleton className="h-120 rounded-xl" />
                 </div>
                 <div className="space-y-5">
-                    <Skeleton className="h-64 rounded-2xl" />
-                    <Skeleton className="h-72 rounded-2xl" />
+                    <Skeleton className="h-64 rounded-xl" />
+                    <Skeleton className="h-72 rounded-xl" />
                 </div>
             </div>
         </div>
@@ -733,7 +682,7 @@ function ApplicationDetailError({
 }) {
     return (
         <div className="flex min-h-[70vh] items-center justify-center bg-background px-4">
-            <Card className="w-full max-w-lg border-border bg-surface text-center shadow-sm">
+            <Card className="w-full max-w-lg border-border bg-surface text-center">
                 <CardContent className="px-6 py-12">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-error-subtle text-error">
                         <AlertCircle className="size-6" />

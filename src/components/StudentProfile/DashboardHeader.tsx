@@ -46,7 +46,7 @@ export function DashboardHeader({ user, onLogout }: { user: StudentProfile; onLo
             className="workspace-action hidden h-9 items-center justify-center rounded-lg bg-slate-100 px-3.5 text-slate-700 shadow-2xs transition-all hover:bg-slate-200 sm:inline-flex"
           >
             <FaFile className="mr-1.5 h-3.5 w-3.5" />
-            My Documents
+            My CV
           </Link>
 
           {/* User Profile Dropdown */}

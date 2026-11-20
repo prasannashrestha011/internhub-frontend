@@ -1,0 +1,485 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: warm neutral · accent: cobalt · display: Inter · body: Inter
+ * nav: kept employer shell · signature: internship ledger · states: existing loading, empty, error, full
+ * posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: hierarchy and density lead; supporting actions use open rows rather than extra panels. */
+:root {
+  --workspace-paper: #f7f7f5;
+  --workspace-ink: #202522;
+  --workspace-surface: #fff;
+  --workspace-well: #f1f2f0;
+  --workspace-secondary: #555d57;
+  --workspace-muted: #6b726c;
+  --workspace-accent: #2454d6;
+  --workspace-accent-hover: #1b43b5;
+  --workspace-accent-well: #edf2ff;
+  --workspace-rule: #e0e3de;
+  --workspace-control: #cbd1c7;
+  --workspace-selection: #dbe5ff;
+  --employer-paper: #f8f9f6;
+  --employer-sidebar: #eff1ec;
+  --employer-ink: #222a27;
+  --employer-secondary: #505c56;
+  --employer-muted: #647169;
+  --employer-rule: #dce2d9;
+  --employer-control: #89978b;
+  --employer-space-xs: 8px;
+  --employer-space-sm: 12px;
+  --employer-space-md: 16px;
+  --employer-space-lg: 24px;
+  --employer-space-xl: 32px;
+  --employer-space-2xl: 48px;
+  --employer-radius: 10px;
+  --employer-measure: 1280px;
+}
+
+body:has(:is(.recruiter-workspace, .admin-workspace)),
+:is(.recruiter-workspace, .admin-workspace) {
+  --background: var(--workspace-paper);
+  --foreground: var(--workspace-ink);
+  --surface: var(--workspace-surface);
+  --surface-hover: var(--workspace-well);
+  --surface-muted: var(--workspace-well);
+  --surface-elevated: var(--workspace-surface);
+  --text-primary: var(--workspace-ink);
+  --text-secondary: var(--workspace-secondary);
+  --text-muted: var(--workspace-muted);
+  --text-inverse: var(--workspace-surface);
+  --card: var(--workspace-surface);
+  --card-foreground: var(--workspace-ink);
+  --popover: var(--workspace-surface);
+  --popover-foreground: var(--workspace-ink);
+  --primary: var(--workspace-accent);
+  --primary-hover: var(--workspace-accent-hover);
+  --primary-active: var(--workspace-accent-hover);
+  --primary-subtle: var(--workspace-accent-well);
+  --primary-foreground: var(--workspace-surface);
+  --secondary: var(--workspace-well);
+  --secondary-foreground: var(--workspace-secondary);
+  --muted: var(--workspace-well);
+  --muted-foreground: var(--workspace-muted);
+  --border: var(--workspace-rule);
+  --border-strong: var(--workspace-control);
+  --input: var(--workspace-control);
+  --ring: var(--workspace-accent);
+  --focus-ring: var(--workspace-accent);
+  --sidebar: var(--workspace-surface);
+  --sidebar-foreground: var(--workspace-ink);
+  --sidebar-border: var(--workspace-rule);
+  --sidebar-ring: var(--workspace-accent);
+  color-scheme: light;
+  scrollbar-color: var(--workspace-control) var(--workspace-paper);
+}
+
+:is(.recruiter-workspace, .admin-workspace) ::selection {
+  background: var(--workspace-selection);
+  color: var(--foreground);
+}
+
+:is(.recruiter-workspace, .admin-workspace) :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+:is(.recruiter-workspace, .admin-workspace) :is(input, textarea) {
+  caret-color: var(--primary);
+}
+
+:is(.recruiter-workspace, .admin-workspace) .workspace-page-title {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+:is(.recruiter-workspace, .admin-workspace) .workspace-section-title {
+  font-weight: 500;
+}
+
+:is(.recruiter-workspace, .admin-workspace) [data-slot="card"] {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+:is(.recruiter-workspace, .admin-workspace) :is([data-slot="button"], [data-slot="select-trigger"]) {
+  min-height: 44px;
+  transition-property: color, background-color, border-color;
+}
+
+:is(.recruiter-workspace, .admin-workspace) :is([data-slot="input"], [data-slot="select-trigger"]) {
+  background-color: var(--surface);
+}
+
+:is(.recruiter-workspace, .admin-workspace) :is(.recruiter-page, .admin-page) {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 32px 20px 48px;
+}
+
+@media (min-width: 640px) {
+  :is(.recruiter-workspace, .admin-workspace) :is(.recruiter-page, .admin-page) {
+    padding: 40px 32px 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.recruiter-workspace, .admin-workspace) *,
+  :is(.recruiter-workspace, .admin-workspace) *::before,
+  :is(.recruiter-workspace, .admin-workspace) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html:has(.recruiter-workspace),
+body:has(.recruiter-workspace) {
+  overflow-x: clip;
+}
+
+body:has(.recruiter-workspace),
+.recruiter-workspace {
+  --background: var(--employer-paper);
+  --foreground: var(--employer-ink);
+  --text-primary: var(--employer-ink);
+  --text-secondary: var(--employer-secondary);
+  --text-muted: var(--employer-muted);
+  --muted-foreground: var(--employer-muted);
+  --border: var(--employer-rule);
+  --input: var(--employer-control);
+  --sidebar: var(--employer-sidebar);
+}
+
+.recruiter-workspace {
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.recruiter-workspace :is(h1, h2, h3) {
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.recruiter-workspace .workspace-page-title {
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+
+.recruiter-workspace :is(.workspace-section-title, [data-slot="card-title"]) {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.recruiter-workspace .recruiter-page {
+  max-width: var(--employer-measure);
+  padding: var(--employer-space-xl) var(--employer-space-md) var(--employer-space-2xl);
+}
+
+.recruiter-workspace .employer-sidebar {
+  background: var(--sidebar);
+}
+
+.recruiter-workspace .employer-brand-row {
+  min-height: 80px;
+}
+
+.recruiter-workspace .employer-brand-mark {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 9px;
+  font-size: 1rem;
+  letter-spacing: -0.04em;
+}
+
+.recruiter-workspace .employer-sidebar nav {
+  gap: var(--employer-space-xs);
+  padding-top: var(--employer-space-lg);
+}
+
+.recruiter-workspace .employer-sidebar nav a {
+  min-height: 46px;
+  border-radius: 7px;
+}
+
+.recruiter-workspace .employer-sidebar nav a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.recruiter-workspace .employer-account {
+  padding-bottom: var(--employer-space-lg);
+}
+
+.recruiter-workspace :is(a, button, [role="combobox"]) {
+  transition-property: color, background-color, border-color, opacity, transform;
+}
+
+.recruiter-workspace :is(button:not([role="switch"]), a[class*="group/button"], [role="combobox"]) {
+  min-height: 44px;
+}
+
+.recruiter-workspace :is(button, a[class*="group/button"]):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.recruiter-workspace :is(button, input, textarea, select):disabled {
+  cursor: not-allowed;
+}
+
+.recruiter-workspace :is(input:not([type="checkbox"]):not([type="hidden"]), select) {
+  min-height: 44px;
+}
+
+.recruiter-workspace :is(input, textarea, select, [data-slot="select-trigger"]) {
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.recruiter-workspace :is(input, textarea)::placeholder {
+  color: var(--text-muted);
+}
+
+.recruiter-workspace :is([data-slot="card"], .employer-form-section, .employer-profile-form) {
+  border-radius: var(--employer-radius);
+}
+
+.recruiter-workspace [data-slot="badge"] {
+  padding: 4px var(--employer-space-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.recruiter-workspace .employer-page-header {
+  align-items: center;
+  padding-bottom: var(--employer-space-lg);
+  border-bottom: 1px solid var(--border);
+}
+
+.recruiter-workspace .employer-page-header > div:first-child {
+  flex: 1 1 400px;
+}
+
+.recruiter-workspace .employer-page-header p {
+  max-width: 58ch;
+  margin-top: var(--employer-space-xs);
+}
+
+.recruiter-workspace .employer-dashboard {
+  gap: var(--employer-space-lg);
+}
+
+.recruiter-workspace .employer-approval {
+  gap: var(--employer-space-sm);
+  font-size: 0.8125rem;
+}
+
+.recruiter-workspace .employer-approval > span:first-child {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.recruiter-workspace .employer-recent-postings [data-slot="card-header"] {
+  padding: var(--employer-space-lg);
+}
+
+.recruiter-workspace .employer-posting-row {
+  min-height: 106px;
+  padding: var(--employer-space-lg);
+}
+
+.recruiter-workspace .employer-posting-row > span > span:first-child > span:first-child {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.recruiter-workspace .employer-quick-actions {
+  background: transparent;
+  border: 0;
+}
+
+.recruiter-workspace .employer-quick-actions :is([data-slot="card-header"], [data-slot="card-content"]) {
+  padding-inline: 0;
+}
+
+.recruiter-workspace .employer-quick-actions [data-slot="card-header"] {
+  padding-top: var(--employer-space-xs);
+  padding-bottom: var(--employer-space-sm);
+}
+
+.recruiter-workspace .employer-quick-actions a {
+  padding-block: var(--employer-space-lg);
+}
+
+.recruiter-workspace .employer-list-toolbar {
+  padding: var(--employer-space-md) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.recruiter-workspace .employer-opening-list {
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--employer-radius);
+  background: var(--surface);
+}
+
+.recruiter-workspace .employer-opening-row {
+  margin-block: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.recruiter-workspace .employer-opening-row:last-child {
+  border-bottom: 0;
+}
+
+.recruiter-workspace .employer-opening-row > div > div:last-child {
+  background: transparent;
+  border-left: 0;
+}
+
+.recruiter-workspace .employer-candidate-filters {
+  padding: var(--employer-space-md) 0;
+  border-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.recruiter-workspace [data-slot="table-head"] {
+  height: 48px;
+  padding-inline: var(--employer-space-md);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.recruiter-workspace [data-slot="table-cell"] {
+  padding: var(--employer-space-md);
+}
+
+.recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > :is(header, section:first-child) {
+  background: transparent;
+}
+
+.recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > :is(header, section:first-child) > div,
+.recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > main {
+  width: 100%;
+  max-width: var(--employer-measure);
+  margin-inline: auto;
+  padding-inline: var(--employer-space-md);
+}
+
+.recruiter-workspace .employer-section-icon {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.recruiter-workspace .employer-form-section > div:first-child {
+  background: var(--surface-hover);
+}
+
+.recruiter-workspace .employer-form-overview {
+  border: 0;
+  padding-inline: 0;
+  background: transparent;
+}
+
+.recruiter-workspace .employer-form-overview [aria-label="Four form sections"] > span {
+  height: 3px;
+  background: var(--border-strong);
+}
+
+.recruiter-workspace .employer-create > main > aside > div {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.recruiter-workspace .employer-profile-card [data-slot="card-content"] > dl {
+  padding-bottom: var(--employer-space-lg);
+  border-bottom: 1px solid var(--border);
+}
+
+.recruiter-workspace .employer-profile-form {
+  max-width: 960px;
+}
+
+@media (min-width: 640px) {
+  .recruiter-workspace .recruiter-page,
+  .recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > :is(header, section:first-child) > div,
+  .recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > main {
+    padding-inline: var(--employer-space-xl);
+  }
+}
+
+@media (min-width: 960px) {
+  .recruiter-workspace .employer-sidebar {
+    width: 240px;
+  }
+
+  .recruiter-workspace .employer-brand-row {
+    min-height: 104px;
+  }
+
+  .recruiter-workspace .recruiter-page {
+    padding-top: var(--employer-space-2xl);
+  }
+}
+
+@media (min-width: 1248px) {
+  .recruiter-workspace .employer-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: var(--employer-space-xl);
+  }
+}
+
+@media (min-width: 1440px) {
+  .recruiter-workspace .recruiter-page,
+  .recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > :is(header, section:first-child) > div,
+  .recruiter-workspace :is(.employer-internship-detail, .employer-candidate-detail, .employer-internship-edit) > main {
+    padding-inline: var(--employer-space-2xl);
+  }
+
+  .recruiter-workspace .employer-profile-card [data-slot="card-content"] {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--employer-space-xl);
+  }
+
+  .recruiter-workspace .employer-profile-card dl {
+    grid-column: 1 / -1;
+  }
+
+  .recruiter-workspace .employer-profile-card section:last-child {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    padding-top: 0;
+    padding-left: var(--employer-space-xl);
+  }
+}
+
+@media (max-width: 639px) {
+  .recruiter-workspace .workspace-page-title {
+    font-size: 1.625rem;
+  }
+
+  .recruiter-workspace :is(input, textarea, select, [data-slot="select-trigger"]) {
+    font-size: 1rem;
+  }
+
+  .recruiter-workspace .employer-page-header > div:last-child {
+    width: 100%;
+  }
+
+  .recruiter-workspace .employer-page-header > div:last-child > a {
+    flex: 1;
+    padding-inline: var(--employer-space-sm);
+  }
+}

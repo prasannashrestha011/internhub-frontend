@@ -1,10 +1,10 @@
 "use client";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { type FormEvent } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Banknote, GraduationCap, SlidersHorizontal, Timer, X } from "lucide-react";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { InternshipSearchQueryParams, WorkMode, InternshipType, DurationUnit } from "../../types/internship";
 
 interface InternshipFiltersProps {
@@ -12,173 +12,108 @@ interface InternshipFiltersProps {
     onChange: (filters: InternshipSearchQueryParams) => void;
 }
 
-const WORK_MODES: WorkMode[] = ["onsite", "remote", "hybrid"];
-const TYPES: InternshipType[] = ["paid", "unpaid"];
-const DURATION_UNITS: DurationUnit[] = ["weeks", "months"];
+const WORK_MODES = [
+    { value: "onsite", label: "Onsite" },
+    { value: "hybrid", label: "Hybrid" },
+    { value: "remote", label: "Remote" },
+];
+const TYPES = [{ value: "paid", label: "Paid" }, { value: "unpaid", label: "Unpaid" }];
+const DURATIONS = [{ value: "months", label: "Months" }, { value: "weeks", label: "Weeks" }];
 
 export function InternshipFilters({ filters, onChange }: InternshipFiltersProps) {
     const set = (patch: Partial<InternshipSearchQueryParams>) => onChange({ ...filters, ...patch, page: 1 });
-
-    const advancedCount = [
-        filters.min_stipend,
-        filters.duration_unit,
-        filters.eligible_semester,
-        filters.eligible_programs,
-    ].filter(Boolean).length;
+    const advancedCount = [filters.min_stipend != null, filters.duration_unit, filters.eligible_semester, filters.eligible_programs].filter(Boolean).length;
     const activeCount = advancedCount + [filters.work_mode, filters.internship_type].filter(Boolean).length;
 
+    const applyAdvancedFilters = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const stipend = data.get("min_stipend") as string;
+        set({
+            min_stipend: stipend ? Number(stipend) : undefined,
+            eligible_programs: (data.get("eligible_programs") as string).trim() || undefined,
+            eligible_semester: (data.get("eligible_semester") as string).trim() || undefined,
+        });
+    };
+
     return (
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-            <PillSelect
-                placeholder="Work mode"
-                value={filters.work_mode}
-                options={WORK_MODES.map((m) => ({ value: m, label: capitalize(m) }))}
-                onChange={(v) => set({ work_mode: v as WorkMode | undefined })}
-            />
-            <PillSelect
-                placeholder="Type"
-                value={filters.internship_type}
-                options={TYPES.map((t) => ({ value: t, label: capitalize(t) }))}
-                onChange={(v) => set({ internship_type: v as InternshipType | undefined })}
-            />
-
-            <Popover>
-                <PopoverTrigger className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-950/50">
-                    <SlidersHorizontal className="mr-1.5 size-3.5" />
-                    More filters
-                    {advancedCount > 0 && (
-                        <span className="ml-1.5 flex size-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
-                            {advancedCount}
-                        </span>
-                    )}
-                </PopoverTrigger>
-                <PopoverContent className="w-80 space-y-5 rounded-2xl border-slate-200 p-5 shadow-xl dark:border-slate-700" align="start">
-                    <div>
-                        <p className="font-semibold text-slate-900 dark:text-white">More filters</p>
-                        <p className="mt-0.5 text-xs text-slate-500">Narrow roles around your preferences.</p>
+        <aside className="min-w-0 self-start rounded-xl border border-comfy-line bg-comfy-surface" aria-labelledby="filters-title">
+            <div className="flex min-h-16 items-center justify-between gap-2 border-b border-comfy-line px-5 py-3">
+                <h2 id="filters-title" className="flex items-center gap-2 text-sm font-medium">
+                    <SlidersHorizontal className="size-4 stroke-[1.5]" aria-hidden="true" />Filters
+                </h2>
+                <Button variant="ghost" size="sm" disabled={activeCount === 0} className="min-h-9 px-2 text-xs text-comfy-secondary hover:bg-comfy-raised hover:text-comfy-accent" onClick={() => onChange({ page: 1, page_size: filters.page_size })}>Clear all</Button>
+            </div>
+            <form key={JSON.stringify([filters.min_stipend, filters.eligible_programs, filters.eligible_semester])}
+                onSubmit={applyAdvancedFilters} aria-label="Refine your search"
+                className="[&_details]:border-b [&_details]:border-comfy-line [&_details]:px-5 [&_summary]:flex [&_summary]:min-h-13 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-2 [&_summary]:text-[13px] [&_summary]:font-medium [&_summary]:hover:text-comfy-accent [&_summary::-webkit-details-marker]:hidden [&_summary_svg]:size-4 [&_summary_svg]:shrink-0 [&_summary_svg]:text-comfy-secondary [&_details[open]>summary_svg]:rotate-180">
+                <details open>
+                    <summary>Work mode<ChevronDown aria-hidden="true" /></summary>
+                    <div className="pb-5">
+                        <FilterCheckboxes label="Work mode" value={filters.work_mode} options={WORK_MODES}
+                            onChange={(value) => set({ work_mode: value as WorkMode | undefined })} />
                     </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Minimum stipend</label>
-                        <div className="relative mt-1.5">
-                            <Banknote className="absolute left-3 top-3 size-4 text-slate-400" />
-                            <Input
-                                type="number"
-                                placeholder="e.g. 5000"
-                                className="h-10 border-slate-200 pl-9 dark:border-slate-700"
-                                value={filters.min_stipend ?? ""}
-                                onChange={(e) => set({ min_stipend: e.target.value ? Number(e.target.value) : undefined })}
-                            />
-                        </div>
+                </details>
+                <details open>
+                    <summary>Internship type<ChevronDown aria-hidden="true" /></summary>
+                    <div className="pb-5">
+                        <FilterCheckboxes label="Internship type" value={filters.internship_type} options={TYPES}
+                            onChange={(value) => set({ internship_type: value as InternshipType | undefined })} />
                     </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Duration unit</label>
-                        <div className="relative mt-1.5">
-                            <Timer className="pointer-events-none absolute left-3 top-3 z-10 size-4 text-slate-400" />
-                            <Select
-                                value={filters.duration_unit ?? "any"}
-                                onValueChange={(v) => set({ duration_unit: v === "any" ? undefined : (v as DurationUnit) })}
-                            >
-                                <SelectTrigger className="h-10 border-slate-200 pl-9 dark:border-slate-700">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="any">Any duration</SelectItem>
-                                    {DURATION_UNITS.map((u) => (
-                                        <SelectItem key={u} value={u}>
-                                            {capitalize(u)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                </details>
+                <details open>
+                    <summary>Stipend<ChevronDown aria-hidden="true" /></summary>
+                    <Field className="pb-5">
+                        <FieldLabel className="text-xs font-normal text-comfy-secondary" htmlFor="min-stipend">Minimum stipend (NPR)</FieldLabel>
+                        <Input className="h-10 border-comfy-border-control bg-comfy-surface text-[13px] placeholder:text-comfy-muted" id="min-stipend" name="min_stipend" type="number" min="0" max="10000000" step="1"
+                            placeholder="Any amount" defaultValue={filters.min_stipend ?? ""} />
+                    </Field>
+                </details>
+                <details open>
+                    <summary>Duration<ChevronDown aria-hidden="true" /></summary>
+                    <div className="pb-5">
+                        <FilterCheckboxes label="Duration" value={filters.duration_unit} options={DURATIONS}
+                            onChange={(value) => set({ duration_unit: value as DurationUnit | undefined })} />
                     </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Eligible program</label>
-                        <div className="relative mt-1.5">
-                            <GraduationCap className="absolute left-3 top-3 size-4 text-slate-400" />
-                            <Input
-                                placeholder="e.g. Computer Science"
-                                className="h-10 border-slate-200 pl-9 dark:border-slate-700"
-                                value={filters.eligible_programs ?? ""}
-                                onChange={(e) => set({ eligible_programs: e.target.value || undefined })}
-                            />
-                        </div>
-                    </div>
-                    <div>
-                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Eligible semester</label>
-                        <Input
-                            placeholder="e.g. 6"
-                            className="mt-1.5 h-10 border-slate-200 dark:border-slate-700"
-                            value={filters.eligible_semester ?? ""}
-                            onChange={(e) => set({ eligible_semester: e.target.value || undefined })}
-                        />
-                    </div>
-                </PopoverContent>
-            </Popover>
-
-            {activeCount > 0 && (
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-10 rounded-xl px-3 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-                    onClick={() =>
-                        onChange({
-                            ...filters,
-                            work_mode: undefined,
-                            internship_type: undefined,
-                            min_stipend: undefined,
-                            duration_unit: undefined,
-                            eligible_programs: undefined,
-                            eligible_semester: undefined,
-                            page: 1,
-                        })
-                    }
-                >
-                    <X className="mr-1 size-3.5" />
-                    Clear all
-                </Button>
-            )}
-        </div>
+                </details>
+                <details open={Boolean(filters.eligible_programs || filters.eligible_semester)}>
+                    <summary>Eligibility<ChevronDown aria-hidden="true" /></summary>
+                    <FieldGroup className="gap-4 pb-5">
+                        <Field>
+                            <FieldLabel className="text-xs font-normal text-comfy-secondary" htmlFor="eligible-program">Eligible program</FieldLabel>
+                            <Input className="h-10 border-comfy-border-control bg-comfy-surface text-[13px] placeholder:text-comfy-muted" id="eligible-program" name="eligible_programs" placeholder="For example, BCA" defaultValue={filters.eligible_programs ?? ""} />
+                        </Field>
+                        <Field>
+                            <FieldLabel className="text-xs font-normal text-comfy-secondary" htmlFor="eligible-semester">Eligible semester</FieldLabel>
+                            <Input className="h-10 border-comfy-border-control bg-comfy-surface text-[13px] placeholder:text-comfy-muted" id="eligible-semester" name="eligible_semester" placeholder="For example, 6" defaultValue={filters.eligible_semester ?? ""} />
+                        </Field>
+                    </FieldGroup>
+                </details>
+                <div className="p-5">
+                    <Button type="submit" className="min-h-10 w-full border-comfy-accent bg-comfy-accent text-[13px] text-white hover:bg-comfy-accent-hover">Apply filters</Button>
+                </div>
+            </form>
+        </aside>
     );
 }
 
-function PillSelect({
-    placeholder,
-    value,
-    options,
-    onChange,
-}: {
-    placeholder: string;
+function FilterCheckboxes({ label, value, options, onChange }: {
+    label: string;
     value?: string;
     options: { value: string; label: string }[];
-    onChange: (v: string | undefined) => void;
+    onChange: (value: string | undefined) => void;
 }) {
-    // Always supply a string so the component stays strictly controlled
-    const currentValue = value ?? "all";
-    const isActive = Boolean(value);
-
     return (
-        <Select
-            value={currentValue}
-            onValueChange={(v) => onChange(v == null || v === "all" ? undefined : v)}
-        >
-            <SelectTrigger className={`h-10 w-auto min-w-31 rounded-xl px-3.5 text-sm font-medium transition-colors data-[state=open]:border-blue-500 ${isActive
-                ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
-                : "border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-200 hover:bg-blue-50/60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
-                }`}>
-                <SelectValue placeholder={placeholder} />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value="all">All {placeholder.toLowerCase()}s</SelectItem>
-                {options.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <FieldSet className="gap-1">
+            <FieldLegend className="sr-only">{label}</FieldLegend>
+            {options.map((option) => (
+                <FieldLabel key={option.value} className="min-h-8 w-full cursor-pointer items-center gap-2.5 text-[13px] font-normal text-comfy-secondary hover:text-comfy-ink">
+                    <input type="checkbox" className="size-4 shrink-0 cursor-pointer accent-comfy-accent"
+                        checked={value === option.value}
+                        onChange={(event) => onChange(event.target.checked ? option.value : undefined)} />
+                    {option.label}
+                </FieldLabel>
+            ))}
+        </FieldSet>
     );
-}
-function capitalize(s: string) {
-    return s.charAt(0).toUpperCase() + s.slice(1);
 }

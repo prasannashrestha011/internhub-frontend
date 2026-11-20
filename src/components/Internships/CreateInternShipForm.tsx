@@ -96,14 +96,13 @@ function FormSection({
     children: React.ReactNode;
 }) {
     return (
-        <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+        <section className="employer-form-section overflow-hidden rounded-lg border border-border bg-surface">
             <div className="flex gap-3 border-b border-border px-5 py-5 dark:border-border sm:px-7">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary dark:bg-primary-subtle/60 dark:text-primary">
+                <span className="employer-section-icon grid size-10 shrink-0 place-items-center rounded-full bg-primary-subtle text-primary dark:bg-primary-subtle/60 dark:text-primary">
                     <Icon className="size-5" />
                 </span>
                 <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-primary dark:text-primary">Step {number}</span>
-                    <h2 className="workspace-section-title mt-0.5 text-text-primary dark:text-text-primary">{title}</h2>
+                    <h2 className="workspace-section-title mt-0.5 text-text-primary dark:text-text-primary">{number}. {title}</h2>
                     <p className="workspace-body mt-1 text-text-muted dark:text-text-muted">{description}</p>
                 </div>
             </div>
@@ -190,7 +189,7 @@ export function IntershipForm({ initialData }: InternshipFormProps) {
 
     return (
         <form onSubmit={form.handleSubmit(handleSubmit)} className="min-w-0 space-y-5">
-            <div className="rounded-lg border border-border bg-surface px-5 py-4 shadow-sm sm:px-7">
+            <div className="employer-form-overview rounded-lg border border-border bg-surface px-5 py-4 sm:px-7">
                 <div className="mb-2 flex items-center justify-between text-sm">
                     <span className="font-semibold text-text-primary dark:text-text-primary">Create your internship post</span>
                     <span className="font-medium text-text-muted">4 sections</span>
@@ -592,7 +591,7 @@ export function IntershipForm({ initialData }: InternshipFormProps) {
                 name="status"
                 control={form.control}
                 render={({ field }) => (
-                    <Field className="rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-7">
+                    <Field className="rounded-lg border border-border bg-surface p-5 sm:p-7">
                         <div className="flex items-start justify-between gap-5">
                             <div className="flex min-w-0 gap-3">
                                 <span className={`grid size-10 shrink-0 place-items-center rounded-full ${isPublic ? "bg-primary-subtle text-primary dark:bg-primary-subtle/60 dark:text-primary" : "bg-surface-muted text-text-secondary dark:bg-surface-muted dark:text-text-secondary"}`}>
@@ -626,7 +625,7 @@ export function IntershipForm({ initialData }: InternshipFormProps) {
                 )}
             />
 
-            <div className="flex flex-col-reverse gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="flex flex-col-reverse gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                 <p className="text-xs leading-5 text-text-muted">Fields marked with <span className="text-error">*</span> are required.</p>
                 <div className="flex items-center justify-end gap-3">
                     <Button
@@ -640,7 +639,7 @@ export function IntershipForm({ initialData }: InternshipFormProps) {
                     <Button
                         type="submit"
                         disabled={isSubmitting}
-                        className="h-10 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-none hover:bg-primary-hover"
+                        className="h-10 rounded-lg bg-primary px-6 font-semibold text-primary-foreground shadow-none hover:bg-primary-hover"
                     >
                         {isSubmitting ? (
                             <>

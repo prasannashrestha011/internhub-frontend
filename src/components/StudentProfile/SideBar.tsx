@@ -1,183 +1,106 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, FileText, User, Menu, X, ClipboardList, Search } from "lucide-react";
 import { useStudentProfileStore } from "@/src/context/useStudentProfile";
 import SidebarLogoutButton from "@/src/components/Auth/SidebarLogoutButton";
+import { cn } from "@/lib/utils";
 
-interface NavItem {
-    label: string;
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-    requiresProfile?: boolean;
-}
-
-const navItems: NavItem[] = [
-    {
-        label: "Browse Internship",
-        "href": "/internships",
-        "icon": Search,
-    },
-    {
-        label: "Dashboard",
-        href: "/student/dashboard",
-        icon: LayoutDashboard,
-    },
-    {
-        label: "Applications",
-        href: "/student/applications",
-        icon: ClipboardList,
-    },
-    {
-        label: "Documents",
-        href: "/student/profile/documents",
-        icon: FileText,
-        requiresProfile: true,
-    },
-    {
-        label: "My Profile",
-        href: "/student/profile",
-        icon: User,
-    },
+const navItems = [
+    { label: "Browse internships", href: "/internships", icon: Search },
+    { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
+    { label: "Applications", href: "/student/applications", icon: ClipboardList },
+    { label: "My CV", href: "/student/profile/documents", icon: FileText, requiresProfile: true },
+    { label: "My profile", href: "/student/profile", icon: User },
 ];
 
 export default function SideBar() {
     const pathname = usePathname();
+    const isDashboard = pathname === "/student/dashboard";
+    const isProfileView = pathname === "/student/profile";
+    const isProfileEditor = pathname === "/student/profile/upsert";
+    const isApplications = pathname === "/student/applications";
+    const usesPaperLayout = isDashboard || isProfileEditor || isApplications;
     const [isOpen, setIsOpen] = useState(false);
     const { profile, fetchProfile } = useStudentProfileStore();
 
     useEffect(() => {
-        if (!profile) {
-            fetchProfile();
-        }
-    }, [profile, fetchProfile]);
+        if (!profile && !isProfileView && !isProfileEditor) void fetchProfile();
+    }, [profile, fetchProfile, isProfileView, isProfileEditor]);
 
-    // Fallback user initials for the avatar
     const initials = profile?.full_name
-        ? profile.full_name
-            .split(" ")
-            .map((n: string) => n[0])
-            .join("")
-            .toUpperCase()
-            .slice(0, 2)
+        ? profile.full_name.split(" ").map((name) => name[0]).join("").toUpperCase().slice(0, 2)
         : "ST";
 
-    const visibleNavItems = navItems.filter(
-        ({ requiresProfile }) => !requiresProfile || profile !== null
-    );
-
-    const renderNavLinks = () => (
-        <nav className="flex-1 space-y-1.5 px-3 py-4">
-            {visibleNavItems.map(({ label, href, icon: Icon }) => {
-                const isActive = pathname === href;
-
-                return (
-                    <Link
-                        key={href}
-                        href={href}
-                        onClick={() => setIsOpen(false)}
-                        className={`group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 ${isActive
-                            ? "bg-blue-50 text-blue-700"
-                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                            }`}
-                    >
-                        <Icon
-                            className={`h-5 w-5 shrink-0 ${isActive
-                                ? "text-blue-700"
-                                : "text-slate-500 group-hover:text-slate-900"
-                                }`}
-                        />
-                        {label}
-                    </Link>
-                );
-            })}
-        </nav>
-    );
-
     return (
-        <>
-            {/* Mobile Top Header (only visible on mobile screens) */}
-            <div className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden sticky top-0 z-30">
-                <Link href="/student/dashboard" className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white font-bold shadow-sm">
-                        in
-                    </div>
-                    <span className="text-base font-bold tracking-tight text-slate-900">
-                        Student Portal
-                    </span>
+        <aside
+            aria-label="Student Portal"
+            data-applications-sidebar={isApplications ? "" : undefined}
+            data-dashboard-sidebar={isDashboard ? "" : undefined}
+            data-profile-editor-sidebar={isProfileEditor ? "" : undefined}
+            className={`student-workspace bg-[#4018a0] text-white [--text-secondary:#e4dafb] [--text-muted:#e4dafb] [--muted-foreground:#e4dafb] [--border:#ffffff26] [--sidebar-ring:#fff] [&_:focus-visible]:outline-white [&_button:hover]:bg-white/9 [&_button:hover]:text-white sticky top-0 z-30 flex flex-col border-b border-border ${usesPaperLayout ? "max-[60rem]:relative min-[60rem]:h-dvh min-[60rem]:w-56 min-[60rem]:shrink-0 min-[60rem]:border-b-0" : "md:h-dvh md:w-[248px] md:shrink-0 md:border-b-0"}`}
+        >
+            <div className={`flex min-h-16 items-center justify-between ${usesPaperLayout ? "px-4 min-[60rem]:min-h-20 min-[60rem]:px-6" : "px-5 md:min-h-[88px] md:px-6"}`}>
+                <Link href="/student/dashboard" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-base font-semibold">
+                    <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-white text-sm text-[#4018a0]">in</span>
+                    Student Portal
                 </Link>
                 <button
                     type="button"
-                    onClick={() => setIsOpen(true)}
-                    className="rounded-lg p-2 text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus:outline-none"
-                    aria-label="Open navigation sidebar"
+                    onClick={() => setIsOpen((open) => !open)}
+                    className={`grid size-11 place-items-center rounded-lg text-text-secondary hover:bg-muted ${usesPaperLayout ? "min-[60rem]:hidden" : "md:hidden"}`}
+                    aria-label={isOpen ? "Close navigation" : "Open navigation"}
+                    aria-expanded={isOpen}
+                    aria-controls="student-navigation"
                 >
-                    <Menu className="h-6 w-6" />
+                    {isOpen ? <X className="size-5" /> : <Menu className="size-5" />}
                 </button>
             </div>
 
-            {/* Mobile Drawer (Backdrop Overlay) */}
-            {isOpen && (
-                <div
-                    className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300 md:hidden"
-                    onClick={() => setIsOpen(false)}
-                />
-            )}
+            <div id="student-navigation" className={`${isOpen ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto ${usesPaperLayout ? "min-[60rem]:flex" : "md:flex"}`}>
+                <nav aria-label="Main navigation" className={`grid gap-3 border-t border-border pt-6 pr-0 ${usesPaperLayout ? "pb-2 pl-4 min-[60rem]:border-t-0" : "pb-3 pl-3 md:border-t-0"}`}>
+                    {navItems.filter(({ requiresProfile }) => !requiresProfile || profile !== null).map(({ label, href, icon: Icon }) => {
+                        const isActive = pathname === href || (href === "/student/profile" && pathname === "/student/profile/upsert");
 
-            {/* Sidebar Panel (Responsive: drawer on mobile, static on desktop) */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-in-out md:sticky md:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
-                    }`}
-            >
-                {/* Sidebar Header */}
-                <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-6">
-                    <Link href="/student/dashboard" className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white font-bold shadow-sm">
-                            in
-                        </div>
-                        <span className="text-base font-bold tracking-tight text-slate-900">
-                            Student Portal
-                        </span>
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={() => setIsOpen(false)}
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 md:hidden"
-                        aria-label="Close navigation sidebar"
-                    >
-                        <X className="h-5 w-5" />
-                    </button>
-                </div>
+                        return (
+                            <Link
+                                key={href}
+                                href={href}
+                                onClick={() => setIsOpen(false)}
+                                aria-current={isActive ? "page" : undefined}
+                                className={cn(
+                                    "relative flex min-h-12 items-center gap-3 rounded-l-3xl px-3 py-2 text-sm transition-colors motion-reduce:transition-none",
+                                    usesPaperLayout && "font-medium whitespace-nowrap",
+                                    isActive
+                                        ? "bg-background font-medium text-[#4018a0] focus-visible:outline-[#4018a0]! focus-visible:outline-offset-[-5px] before:pointer-events-none before:absolute before:right-0 before:-top-6 before:size-6 before:bg-[radial-gradient(circle_at_top_left,transparent_23.5px,var(--background)_24px)] before:content-[''] after:pointer-events-none after:absolute after:right-0 after:-bottom-6 after:size-6 after:bg-[radial-gradient(circle_at_bottom_left,transparent_23.5px,var(--background)_24px)] after:content-['']"
+                                        : "text-text-secondary hover:bg-white/9 hover:text-white",
+                                )}
+                            >
+                                <Icon aria-hidden="true" className={`size-[18px] shrink-0 stroke-[1.5] ${isActive ? "text-inherit" : isDashboard ? "text-text-secondary" : "text-muted-foreground"}`} />
+                                {label}
+                            </Link>
+                        );
+                    })}
+                </nav>
 
-                {/* Navigation Items */}
-                {renderNavLinks()}
-
-                {/* Sidebar Footer (User Profile Section) */}
-                <div className="border-t border-slate-200/80 bg-white p-4">
+                <div className={`mt-auto ${usesPaperLayout ? "px-4 pb-3" : "px-6 pt-4 pb-6"}`}>
                     {profile && (
-                        <Link
-                            href="/student/profile"
-                            onClick={() => setIsOpen(false)}
-                            className="mb-2 flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-slate-50"
-                        >
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700 text-sm border border-blue-200">
-                                {initials}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-slate-800 truncate">
-                                    {profile.full_name}
-                                </p>
-                                <p className="text-xs text-slate-400 truncate">
-                                    {profile.degree || "Student"}
-                                </p>
-                            </div>
+                        <Link href="/student/profile" onClick={() => setIsOpen(false)} className="mb-4 flex items-center gap-3 rounded-lg py-2">
+                            <Avatar className="size-9 shrink-0"><AvatarImage src={profile.profile_picture} alt={profile.full_name} className="object-cover" /><AvatarFallback>{initials}</AvatarFallback></Avatar>
+                            <span className="min-w-0">
+                                <span className="block truncate text-[13px] font-medium">{profile.full_name}</span>
+                                <span className="block truncate text-xs text-muted-foreground">{profile.degree || "Student"}</span>
+                            </span>
                         </Link>
                     )}
-                    <SidebarLogoutButton onNavigate={() => setIsOpen(false)} />
+                    <div className="border-t border-border pt-2">
+                        <SidebarLogoutButton onNavigate={() => setIsOpen(false)} />
+                    </div>
                 </div>
-            </aside>
-        </>
+            </div>
+        </aside>
     );
 }
