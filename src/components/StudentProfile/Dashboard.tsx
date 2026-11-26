@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useStudentProfileStore } from "@/src/context/useStudentProfile";
 import { applicationService } from "@/src/services/application";
 import { studentService } from "@/src/services/studentProfile";
+import { calculateProfileStrength } from "@/src/utils/profileStrength";
 import { DashboardSkeleton } from "./DashboardSkeleton";
 
 const overview = [
@@ -62,6 +63,8 @@ export default function StudentDashboardPage() {
 
     if (!hasLoaded) return <DashboardSkeleton />;
 
+    const profileStrength = resume.isSuccess ? calculateProfileStrength(profile, Boolean(resume.data)) : null;
+    const strengthColor = profileStrength === null ? "text-border" : profileStrength >= 80 ? "text-success" : profileStrength >= 50 ? "text-primary" : "text-warning";
     const noProfile = !profile && !loadFailed;
     const decisions = (stats.data?.approved_applications ?? 0) + (stats.data?.rejected_applications ?? 0);
     const nextStep = loadFailed
@@ -75,10 +78,10 @@ export default function StudentDashboardPage() {
                     : { title: "Find your next opportunity", description: "Explore internships and apply for a role that fits your interests.", href: "/internships", action: "Browse internships" };
 
     return (
-        <div className="student-dashboard jobie-dashboard flex flex-col gap-6">
+        <div className="student-dashboard jobie-dashboard flex flex-col">
             <header className="dashboard-page-heading flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                    <h1 className="text-3xl font-medium tracking-tight"> Dashboard</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight"> Dashboard</h1>
                 </div>
                 <Link href="/internships" className="student-action">Browse internships <ArrowRight aria-hidden="true" className="size-4" /></Link>
             </header>
@@ -90,7 +93,7 @@ export default function StudentDashboardPage() {
 
             <section className="dashboard-next-step" aria-labelledby="next-step-heading">
                 <span className="dashboard-next-icon"><ArrowRight aria-hidden="true" className="size-5" /></span>
-                <div className="min-w-0 flex-1"><h2 id="next-step-heading" className="font-medium">{nextStep.title}</h2><p className="mt-1 text-sm leading-6 text-text-secondary">{nextStep.description}</p></div>
+                <div className="min-w-0 flex-1"><h2 id="next-step-heading" className="font-medium">{nextStep.title}</h2><p className="mt-1 text-sm text-text-secondary">{nextStep.description}</p></div>
                 <Link href={nextStep.href} className="student-action">{nextStep.action}<ArrowRight aria-hidden="true" className="size-4" /></Link>
             </section>
 
@@ -102,7 +105,7 @@ export default function StudentDashboardPage() {
                             <Link href={status ? `/student/applications?status=${status}` : "/student/applications"} className="dashboard-metric-link">
                                 <span className="dashboard-metric-icon"><Icon aria-hidden="true" className="size-6" /></span>
                                 <p className="dashboard-metric-label">{label}</p>
-                                <p className="text-3xl font-medium tabular-nums">{enabled && stats.isPending ? <Skeleton className="h-9 w-12" /> : noProfile ? 0 : stats.data?.[field] ?? "—"}</p>
+                                <div className="text-3xl font-medium tabular-nums">{enabled && stats.isPending ? <Skeleton className="h-9 w-12" /> : noProfile ? 0 : stats.data?.[field] ?? "—"}</div>
                             </Link>
                         </li>
                     ))}
@@ -112,7 +115,7 @@ export default function StudentDashboardPage() {
 
             <div className="student-dashboard-grid">
                 <section className="student-panel" aria-labelledby="recent-heading">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5 sm:px-6">
+                    <div className="dashboard-panel-header flex flex-wrap items-center justify-between gap-3 border-b border-border">
                         <div><h2 id="recent-heading" className="text-lg font-medium">Recent applications</h2><p className="mt-1 text-sm text-muted-foreground">Your five most recent applications, newest first.</p></div>
                         <Link href="/student/applications" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline">View all <ArrowRight aria-hidden="true" className="size-4" /></Link>
                     </div>
@@ -125,38 +128,46 @@ export default function StudentDashboardPage() {
                     ) : applications.data?.length ? (
                         <ul className="divide-y divide-border">
                             {applications.data.map((application) => (
-                                <li key={application.id} className="dashboard-application p-5 sm:px-6">
+                                <li key={application.id} className="dashboard-application">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <span className="dashboard-company-icon"><BriefcaseBusiness aria-hidden="true" className="size-5" /></span>
                                         <div className="min-w-0 flex-1 basis-48">
-                                            <h3 className="font-medium break-words">{application.internship ? <Link href={`/internships/${application.internship.id}`} className="hover:text-primary hover:underline">{application.internship.title}</Link> : "Internship unavailable"}</h3>
+                                            <h3 className="font-medium wrap-break-word">{application.internship ? <Link href={`/internships/${application.internship.id}`} className="hover:text-primary hover:underline">{application.internship.title}</Link> : "Internship unavailable"}</h3>
                                             <p className="mt-1 text-sm text-text-secondary">{application.internship?.organization_name || "Organization unavailable"}</p>
                                             {application.internship?.location && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin aria-hidden="true" className="size-3.5" />{application.internship.location}{application.internship.work_mode ? ` · ${application.internship.work_mode}` : ""}</p>}
                                             <p className="mt-2 text-xs text-muted-foreground">Applied {Number.isNaN(Date.parse(application.applied_at)) ? "on an unknown date" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(application.applied_at))}</p>
                                         </div>
-                                        <Badge variant="outline" data-status={application.status} className="dashboard-status shrink-0 gap-1.5 capitalize">{application.status === "accepted" && <CheckCircle2 aria-hidden="true" className="size-3.5 text-success" />}{application.status}</Badge>
+                                        <Badge variant="outline" data-status={application.status} className="dashboard-status h-auto min-h-6 shrink-0 gap-1.5 capitalize">{application.status === "accepted" && <CheckCircle2 aria-hidden="true" className="size-3.5 text-success" />}{application.status}</Badge>
                                     </div>
-                                    {application.employer_note && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-text-secondary"><span className="font-medium text-foreground">Recruiter message: </span>{application.employer_note}</p>}
+                                    {application.employer_note && <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm text-text-secondary"><span className="font-medium text-foreground">Recruiter message: </span>{application.employer_note}</p>}
                                 </li>
                             ))}
                         </ul>
                     ) : (
                         <div className="px-6 py-10">
                             <h3 className="font-medium">Your first application starts here</h3>
-                            <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{noProfile ? "Create your profile, upload your CV, then find an internship that interests you." : "You haven’t applied yet. Browse internships to find a role that suits you."}</p>
+                            <p className="mt-2 max-w-md text-sm text-muted-foreground">{noProfile ? "Create your profile, upload your CV, then find an internship that interests you." : "You haven’t applied yet. Browse internships to find a role that suits you."}</p>
                             <Link href={noProfile ? "/student/profile/upsert" : "/internships"} className="student-action mt-5">{noProfile ? "Create profile" : "Find an internship"}</Link>
                         </div>
                     )}
                 </section>
 
                 <div className="student-dashboard-support">
-                    <section className="student-panel dashboard-profile p-5 sm:p-6" aria-labelledby="readiness-heading">
+                    <section className="student-panel dashboard-profile" aria-labelledby="readiness-heading">
                         <h2 id="readiness-heading" className="text-lg font-medium">Profile and CV</h2>
-                        {profile && <div className="dashboard-profile-summary"><Avatar className="mx-auto mb-3.5 size-20"><AvatarImage src={profile.profile_picture} alt={profile.full_name} className="object-cover" /><AvatarFallback><UserRound className="size-8" /></AvatarFallback></Avatar><h3 className="font-medium break-words">{profile.full_name}</h3><p className="mt-1 text-sm text-muted-foreground">{profile.degree || "Student"}</p><Link href="/student/profile" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">View profile <ArrowRight aria-hidden="true" className="ml-2 size-3.5" /></Link></div>}
-                        <ul className="mt-4 divide-y divide-border">
-                            <li className="py-4">
-                                <div className="flex items-center gap-2 text-sm font-medium"><UserRound aria-hidden="true" className="size-[18px] text-text-secondary" />Student profile</div>
-                                <p className="mt-2 break-words text-sm text-muted-foreground">{loadFailed ? "Unable to check profile" : profile ? [profile.degree, profile.college_name].filter(Boolean).join(" · ") || "Profile created" : "Not created yet"}</p>
+                        {profile && <div className="dashboard-profile-summary">
+                            <div className="relative mx-auto grid size-24 place-items-center">
+                                <svg viewBox="0 0 96 96" className={`absolute inset-0 size-full ${strengthColor}`} role="progressbar" aria-label="Profile completeness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profileStrength ?? undefined} aria-valuetext={profileStrength === null ? resume.isError ? "Unable to check CV" : "Checking profile strength" : `${profileStrength}% complete`}>
+                                    <circle cx="48" cy="48" r="44" fill="none" stroke="currentColor" strokeWidth="4" className="text-border" />
+                                    <circle cx="48" cy="48" r="44" fill="none" stroke="currentColor" strokeWidth="4" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - (profileStrength ?? 0)} strokeLinecap="round" transform="rotate(-90 48 48)" opacity={profileStrength ? 1 : 0} />
+                                </svg>
+                                <Avatar className="size-20"><AvatarImage src={profile.profile_picture} alt={profile.full_name} className="object-cover" /><AvatarFallback><UserRound className="size-8" /></AvatarFallback></Avatar>
+                            </div>
+                            <p className="mt-2 mb-3.5 text-sm text-text-secondary" title="Based on personal details, education, online links, a profile photo, and an uploaded CV.">{profileStrength === null ? resume.isError ? "Profile strength unavailable" : "Checking profile strength…" : <><span className="font-medium tabular-nums text-foreground">{profileStrength}%</span> complete</>}</p>
+                            <h3 className="font-medium break-words">{profile.full_name}</h3><p className="mt-1 text-sm text-muted-foreground">{profile.degree || "Student"}</p><Link href="/student/profile" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">View profile <ArrowRight aria-hidden="true" className="ml-2 size-3.5" /></Link>
+                        </div>}
+                        <ul className="mt-2 divide-y divide-border">
+                            <li className="pb-4">
                                 <Link href={loadFailed ? "/student/profile" : "/student/profile/upsert"} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{profile ? "Update profile" : loadFailed ? "Open profile" : "Create profile"}</Link>
                             </li>
                             <li className="pt-4">

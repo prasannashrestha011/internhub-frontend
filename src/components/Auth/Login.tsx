@@ -30,7 +30,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const registered = searchParams.get("registered") === "true";
+  const verified = searchParams.get("verified") === "true";
   const setUser = useAuthStore((s) => s.setUser);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -51,6 +51,10 @@ export default function Login() {
         router.replace("/");
       }
     } catch (error) {
+      if (axios.isAxiosError<ApiErrorResponse>(error) && error.response?.data.code === "EMAIL_NOT_VERIFIED") {
+        router.replace(`/verify-email?${new URLSearchParams({ email: email.trim() })}`);
+        return;
+      }
       setError(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
@@ -104,10 +108,10 @@ export default function Login() {
           </header>
 
           <div className="flex flex-col gap-7">
-            {registered ? (
+            {verified ? (
               <Alert role="status">
                 <AlertDescription>
-                  Your account was created. You can sign in now.
+                  Your email is confirmed. You can sign in now.
                 </AlertDescription>
               </Alert>
             ) : null}

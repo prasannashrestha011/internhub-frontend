@@ -59,17 +59,15 @@ export default function Register() {
 
     setIsSubmitting(true);
     try {
-      if (role === "student") {
-        await authService.registerStudent(payload);
-      } else {
-        await authService.registerEmployer(payload);
-      }
+      const response = role === "student"
+        ? await authService.registerStudent(payload)
+        : await authService.registerEmployer(payload);
 
       const query = new URLSearchParams({
-        registered: "true",
-        email: payload.email,
+        email: response.data.email,
+        sent: response.data.email_sent ? "true" : "false",
       });
-      router.replace(`/login?${query.toString()}`);
+      router.replace(`/verify-email?${query.toString()}`);
     } catch (error) {
       setError(getErrorMessage(error));
     } finally {
@@ -125,7 +123,12 @@ export default function Register() {
 
           {error ? (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>
+                {error}
+                <Link className="underline" href={`/verify-email?${new URLSearchParams({ email: email.trim() })}`}>
+                  Confirm an existing account
+                </Link>
+              </AlertDescription>
             </Alert>
           ) : null}
 

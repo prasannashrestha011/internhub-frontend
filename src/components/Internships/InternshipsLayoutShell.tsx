@@ -14,8 +14,7 @@ export default function InternshipsLayoutShell({ children }: { children: ReactNo
     const [mobileOpen, setMobileOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
     const dashboardHref = user?.role === "student" ? "/student/dashboard"
-        : user?.role === "employer" ? "/recruiter/dashboard"
-          : user?.role === "admin" ? "/admin/dashboard" : null;
+        : user?.role === "employer" ? "/recruiter/dashboard" : null;
     const links = [
         { label: "Browse internships", href: "/internships" },
         ...(dashboardHref ? [{ label: "Dashboard", href: dashboardHref }] : []),
@@ -38,8 +37,8 @@ export default function InternshipsLayoutShell({ children }: { children: ReactNo
 
     useEffect(() => { void initializeAuth(); }, [initializeAuth]);
 
-    return <>
-        <header className="sticky top-0 z-30 border-b border-comfy-line bg-comfy-surface font-sans text-comfy-ink [color-scheme:light] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-comfy-accent selection:bg-comfy-selection">
+    return <div className={pathname === "/internships" ? "flex h-dvh flex-col" : "contents"}>
+        <header className="sticky top-0 z-30 shrink-0 border-b border-comfy-line bg-comfy-surface font-sans text-comfy-ink [color-scheme:light] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-comfy-accent selection:bg-comfy-selection">
             <div className="mx-auto flex min-h-18 w-[calc(100%-40px)] max-w-[1440px] items-center gap-2 min-[800px]:w-[calc(100%-64px)] min-[800px]:gap-4 min-[1100px]:w-[calc(100%-96px)] min-[1100px]:gap-6 min-[1600px]:max-w-[1600px]">
                 <Link href={dashboardHref ?? "/"} className="inline-flex min-h-11 shrink-0 items-center gap-3 text-[17px] font-semibold" onClick={closeMenus}>
                     <span className="grid size-8 place-items-center rounded-lg bg-comfy-accent text-lg text-white" aria-hidden="true">in</span>Student Portal
@@ -78,5 +77,5 @@ export default function InternshipsLayoutShell({ children }: { children: ReactNo
             </div>
         </header>
         {children}
-    </>;
+    </div>;
 }

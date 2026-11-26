@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardSkeleton() {
     return (
-        <div className="student-dashboard jobie-dashboard flex flex-col gap-6 [&_[data-slot=skeleton]]:motion-reduce:animate-none" aria-busy="true" aria-label="Loading dashboard">
+        <div className="student-dashboard jobie-dashboard flex flex-col [&_[data-slot=skeleton]]:motion-reduce:animate-none" aria-busy="true" aria-label="Loading dashboard">
             <div className="student-dashboard-heading">
                 <div className="grid w-full gap-2">
                     <Skeleton className="h-10 w-full max-w-86" />
@@ -16,7 +16,7 @@ export function DashboardSkeleton() {
             <div className="dashboard-metrics">
                 {[1, 2, 3, 4, 5].map((item) => (
                     <div key={item} className="student-panel grid gap-3 p-5">
-                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-5 w-24 max-w-full" />
                         <Skeleton className="h-9 w-12" />
                     </div>
                 ))}

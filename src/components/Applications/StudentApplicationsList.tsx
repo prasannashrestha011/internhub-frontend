@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/src/components/shared/CompanyLogo";
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -7,9 +8,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     AlertCircle,
     ArrowRight,
-    BriefcaseBusiness,
-    Building2,
-    CalendarDays,
     CheckCircle2,
     Clock3,
     Inbox,
@@ -24,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useStudentProfileStore } from "@/src/context/useStudentProfile";
 import { applicationService } from "@/src/services/application";
 import type {
     ApplicationStatus,
@@ -68,6 +67,7 @@ const statusDetails: Record<
 };
 
 export function StudentApplicationsList() {
+    const { profile, hasLoaded, loadFailed, loading, fetchProfile } = useStudentProfileStore();
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -100,6 +100,7 @@ export function StudentApplicationsList() {
             }
             return response;
         },
+        enabled: hasLoaded && Boolean(profile),
         staleTime: 30_000,
     });
 
@@ -109,6 +110,19 @@ export function StudentApplicationsList() {
     );
     const totalItems = applicationsQuery.data?.pagination?.total_size ?? 0;
     const totalPages = applicationsQuery.data?.pagination?.total_pages ?? 1;
+
+    if (hasLoaded && !profile) {
+        return <div className="student-dashboard min-h-full pb-14">
+            <h1 className="text-3xl font-medium tracking-tight">My applications</h1>
+            {loadFailed ? <div className="mt-5" role="alert">
+                <p>Unable to load your profile. Please try again.</p>
+                <Button variant="outline" className="mt-3" disabled={loading} onClick={() => void fetchProfile()}>{loading ? "Retrying…" : "Try again"}</Button>
+            </div> : <div className="mt-5">
+                <p className="text-sm text-muted-foreground">Create your profile to proceed with applications.</p>
+                <Link href="/student/profile/upsert" className="student-action mt-3">Create profile</Link>
+            </div>}
+        </div>;
+    }
 
     return (
         <div className="student-dashboard min-h-full pb-14">
@@ -230,92 +244,83 @@ export function StudentApplicationsList() {
 
 function ApplicationCard({ application }: { application: StudentApplicationSummary }) {
     const internship = application.internship;
+    const company = internship?.organization_name?.trim();
     const client = useQueryClient();
     const withdrawal = useMutation({
         mutationFn: () => applicationService.withdrawApplication(application.id),
-        onSuccess: () => client.invalidateQueries({queryKey: ["student-applications"]}),
+        onSuccess: () => client.invalidateQueries({ queryKey: ["student-applications"] }),
     });
 
     return (
-        <Card className="gap-0 border border-border py-0 shadow-none ring-0">
-            <CardContent className="p-0">
-                <div className="flex flex-col gap-4 p-5 sm:p-6">
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                        <div className="flex min-w-0 items-start gap-3.5">
-                            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-text-secondary">
-                                <Building2 className="size-5" />
-                            </div>
-                            <div className="min-w-0">
-                                <h2 className="text-lg leading-6 font-medium break-words text-foreground">
-                                    {internship?.title || "Internship unavailable"}
-                                </h2>
-                                <p className="mt-1 text-sm text-text-secondary">
-                                    {internship?.organization_name || "Organization not available"}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end"><ApplicationStatusBadge status={application.status} />
- {application.status === "submitted" && <Button variant="outline" size="sm" className="min-h-11" disabled={withdrawal.isPending} onClick={() => withdrawal.mutate()}>{withdrawal.isPending ? "Withdrawing…" : "Withdraw application"}</Button>}
- {withdrawal.isError && <p role="alert" className="text-sm text-destructive">Unable to withdraw. Refresh and try again.</p>}
- </div>
-                    </div>
-
-                    <div className="grid gap-3 rounded-lg bg-muted px-4 py-3 text-sm text-text-secondary sm:grid-cols-3">
-                        <div className="flex items-center gap-2">
-                            <CalendarDays className="size-4 shrink-0 text-text-secondary" />
-                            <span>
-                                Applied <strong className="font-medium text-foreground">{formatDate(application.applied_at)}</strong>
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <MapPin className="size-4 shrink-0 text-text-secondary" />
-                            <span className="break-words">
-                                {internship?.location || "Location not specified"}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2 capitalize">
-                            <BriefcaseBusiness className="size-4 shrink-0 text-text-secondary" />
-                            <span>
-                                {[internship?.work_mode, internship?.internship_type]
-                                    .filter(Boolean)
-                                    .join(" · ") || "Details unavailable"}
-                            </span>
-                        </div>
-                    </div>
-
-                    {application.employer_note && (
-                        <div className="flex items-start gap-3 rounded-lg border border-border bg-background px-4 py-3">
-                            <MessageSquareText className="mt-0.5 size-4 shrink-0 text-primary" />
-                            <div>
-                                <p className="text-xs font-medium text-foreground">Message from recruiter</p>
-                                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-text-secondary">
-                                    {application.employer_note}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 sm:px-6">
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Clock3 className="size-3.5" />
-                        Last updated {formatDate(application.updated_at)}
+        <Card className="gap-0 border border-border p-5 ring-0 transition-colors hover:border-neutral-300 motion-reduce:transition-none">
+            <div className="flex items-start gap-3">
+                <CompanyLogo src={internship?.organization_logo} name={company} className="size-11" />
+                <div className="min-w-0 flex-1">
+                    <h2 className="break-words text-base font-semibold leading-snug text-foreground">
+                        {internship?.title || "Internship unavailable"}
+                    </h2>
+                    <p className="break-words text-sm text-muted-foreground">
+                        {company || "Organization not available"}
                     </p>
+                </div>
+                <ApplicationStatusBadge status={application.status} />
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+                <span className="inline-flex min-w-0 items-center gap-1">
+                    <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 break-words">{internship?.location || "Location not specified"}</span>
+                </span>
+                <span className="capitalize">
+                    {[internship?.work_mode, internship?.internship_type].filter(Boolean).join(" · ") || "Details unavailable"}
+                </span>
+                <span className="text-muted-foreground">Applied {formatDate(application.applied_at)}</span>
+            </div>
+
+            {application.employer_note && (
+                <div className="mt-4 flex gap-2.5 rounded-lg border-l-2 border-primary bg-muted px-3.5 py-3">
+                    <MessageSquareText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Message from recruiter</p>
+                        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-foreground">
+                            {application.employer_note}
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">Updated {formatDate(application.updated_at)}</p>
+                <div className="ml-auto flex flex-wrap justify-end gap-2">
+                    {application.status === "submitted" && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-11 text-text-secondary"
+                            disabled={withdrawal.isPending}
+                            onClick={() => withdrawal.mutate()}
+                        >
+                            {withdrawal.isPending ? "Withdrawing…" : "Withdraw application"}
+                        </Button>
+                    )}
                     {internship && (
                         <Link
                             href={`/internships/${internship.id}`}
                             className={buttonVariants({
-                                variant: "ghost",
-                                size: "sm",
-                                className: "min-h-11 gap-1.5 text-primary hover:bg-primary-subtle hover:text-primary-hover",
+                                variant: "outline",
+                                className: "min-h-11 bg-card px-3 text-primary hover:text-primary",
                             })}
                         >
                             View internship
-                            <ArrowRight className="size-3.5" />
                         </Link>
                     )}
                 </div>
-            </CardContent>
+            </div>
+            {withdrawal.isError && (
+                <p role="alert" className="mt-2 text-sm text-destructive">
+                    Unable to withdraw. Refresh and try again.
+                </p>
+            )}
         </Card>
     );
 }
@@ -385,7 +390,7 @@ export function StudentApplicationsSkeleton() {
             {Array.from({ length: 4 }).map((_, index) => (
                 <div
                     key={index}
-                    className="rounded-xl border border-border bg-card p-5 sm:p-6"
+                    className="rounded-xl border border-border bg-card p-5"
                 >
                     <div className="flex items-start justify-between gap-4">
                         <div className="flex flex-1 items-center gap-3">
@@ -397,7 +402,11 @@ export function StudentApplicationsSkeleton() {
                         </div>
                         <Skeleton className="h-7 w-24 rounded-full" />
                     </div>
-                    <Skeleton className="mt-5 h-12 w-full rounded-xl" />
+                    <Skeleton className="mt-3 h-5 w-3/4" />
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                        <Skeleton className="h-3 w-28" />
+                        <Skeleton className="h-11 w-28 rounded-lg" />
+                    </div>
                 </div>
             ))}
         </div>

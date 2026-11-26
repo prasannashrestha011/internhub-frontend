@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { LoaderCircle, MapPin, ShieldCheck } from "lucide-react";
+import { LoaderCircle, MapPin } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { CompanyLogo } from "@/src/components/shared/CompanyLogo";
 import { useAuthStore } from "@/src/context/useAuth";
 import { applicationService } from "@/src/services/application";
 import { internshipService } from "@/src/services/internship";
@@ -24,8 +24,7 @@ import {
     workModeLabel,
 } from "@/src/utils/internship";
 
-export default function InternshipDetail({ id, embedded = false }: { id: string; embedded?: boolean }) {
-    const Container = embedded ? "div" : "main";
+export default function InternshipDetail({ id }: { id: string }) {
     const { data, error, isPending, isFetching, refetch } = useQuery({
         queryKey: ["internships", "detail", id],
         queryFn: async ({ signal }) => {
@@ -42,9 +41,9 @@ export default function InternshipDetail({ id, embedded = false }: { id: string;
     });
 
     return (
-        <div className={cn("@container overflow-x-clip bg-comfy-paper font-sans text-base leading-normal text-comfy-ink [color-scheme:light] caret-comfy-accent [&_svg]:shrink-0 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-comfy-accent selection:bg-comfy-selection", embedded ? "[&_h1]:text-2xl" : "min-h-dvh")}>
+        <div className="@container min-h-dvh overflow-x-clip bg-comfy-paper font-sans text-base leading-normal text-comfy-ink [color-scheme:light] caret-comfy-accent [&_svg]:shrink-0 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-comfy-accent selection:bg-comfy-selection">
 
-            <Container className={embedded ? "p-5" : "mx-auto w-[calc(100%-32px)] max-w-[1000px] pt-8 pb-16 @min-[34rem]:w-[calc(100%-48px)] @min-[34rem]:pt-10 @min-[54rem]:w-[calc(100%-64px)]"}>
+            <main className="mx-auto w-[calc(100%-32px)] max-w-[1000px] pt-8 pb-16 @min-[34rem]:w-[calc(100%-48px)] @min-[34rem]:pt-10 @min-[54rem]:w-[calc(100%-64px)]">
                 {isPending ? (
                     <DetailSkeleton />
                 ) : data ? (
@@ -62,7 +61,7 @@ export default function InternshipDetail({ id, embedded = false }: { id: string;
                         </Button>
                     </section>
                 )}
-            </Container>
+            </main>
         </div>
     );
 }
@@ -88,13 +87,10 @@ function DetailContent({ internship }: { internship: Internship }) {
                 <div>
                     <h1 className="min-w-0 text-[32px] leading-[1.12] font-semibold tracking-[-.04em] text-balance wrap-break-word @min-[34rem]:text-4xl @min-[54rem]:text-[42px]">{internship.title}</h1>
                     <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium">
-                        {organizationName}
-                        {issuer?.verification_status === "approved" ? (
-                            <span className="inline-flex items-center gap-1 text-sm font-normal text-comfy-secondary [&_svg]:text-comfy-accent">
-                                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
-                                Approved employer
-                            </span>
-                        ) : null}
+                        <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                            <CompanyLogo src={issuer?.organization_logo} name={organizationName} />
+                            <span className="wrap-anywhere">{organizationName}</span>
+                        </span>
                     </p>
                     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-comfy-secondary">
                         <span className="inline-flex items-center gap-1">
@@ -217,7 +213,7 @@ function ApplicationAction({
             return response.data;
         },
         enabled: authStatus === "authenticated" && isStudent,
-        retry: 1,
+        retry: (count, error) => !(axios.isAxiosError(error) && error.response?.status === 404) && count < 1,
         staleTime: 30_000,
     });
 
@@ -235,6 +231,13 @@ function ApplicationAction({
 
     if (applicationQuery.isPending) {
         return <p className="max-w-60 text-sm text-comfy-secondary" role="status">Checking your application status</p>;
+    }
+
+    if (applicationQuery.isError && axios.isAxiosError(applicationQuery.error) && applicationQuery.error.response?.status === 404) {
+        return <div className="max-w-60 text-sm text-comfy-secondary">
+            <p>Create your profile to proceed with applications.</p>
+            <Link href="/student/profile/upsert" className="inline-flex min-h-11 items-center text-comfy-accent underline underline-offset-3">Create profile</Link>
+        </div>;
     }
 
     if (applicationQuery.isError) {

@@ -103,6 +103,7 @@ export interface StudentApplicationInternship {
     id: string;
     title: string;
     organization_name: string;
+    organization_logo?: string;
     location: string;
     work_mode: string;
     internship_type: string;

@@ -9,14 +9,17 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useStudentProfileStore } from "@/src/context/useStudentProfile";
 import { studentService } from "@/src/services/studentProfile";
 
 export function UploadResume() {
+    const { profile, hasLoaded, loadFailed, loading, fetchProfile } = useStudentProfileStore();
     const client = useQueryClient();
     const query = useQuery({
         queryKey: ["student-resume"],
         queryFn: async () => (await studentService.getResume()).data,
         retry: false,
+        enabled: hasLoaded && Boolean(profile),
     });
     const resume = query.data;
     const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
@@ -63,6 +66,18 @@ export function UploadResume() {
         } finally {
             setBusy(null);
         }
+    }
+
+    if (hasLoaded && !profile) {
+        return <div className="flex flex-col items-start gap-3">
+            {loadFailed ? <>
+                <Alert variant="destructive">Unable to load your profile. Please try again.</Alert>
+                <Button variant="outline" disabled={loading} onClick={() => void fetchProfile()}>{loading ? "Retrying…" : "Try again"}</Button>
+            </> : <>
+                <p className="text-sm text-muted-foreground">Create your profile to proceed with your CV.</p>
+                <Link href="/student/profile/upsert" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Create profile</Link>
+            </>}
+        </div>;
     }
 
     if (query.isPending) return <div role="status" aria-label="Loading your CV"><Skeleton className="h-40 w-full" /></div>;

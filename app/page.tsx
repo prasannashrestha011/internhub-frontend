@@ -407,7 +407,7 @@ export default function Home() {
                       Human potential, clearly presented
                     </p>
                     <p className="mt-1 text-xs text-text-muted">
-                      Review profiles and approve employer access.
+                      Review student profiles and find your next intern.
                     </p>
                   </div>
                 </div>

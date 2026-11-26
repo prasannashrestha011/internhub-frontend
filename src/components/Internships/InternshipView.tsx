@@ -43,7 +43,7 @@ const InternshipView = ({ id }: InternshipViewProps) => {
                 setLoading(true)
                 setError(null)
 
-                const data = await internshipService.getInternshipById(id)
+                const data = await internshipService.getMyInternshipById(id)
                 setInternship(data.data)
             } catch (error) {
                 console.error(error)

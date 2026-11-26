@@ -15,7 +15,6 @@ export interface RecruiterProfile {
   user?: User;
   created_at: string;
   updated_at: string;
-  verification_status: "pending" | "approved" | "rejected";
 }
 
 export interface UpsertRecruiterProfileRequest {

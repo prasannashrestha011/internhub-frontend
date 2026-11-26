@@ -3,6 +3,20 @@ import { LoginRequest, MeResponseData, RegisterRequest, RegisterResponseData, To
 import { ApiResponse } from "../types/http";
 
 export const authService = {
+    async verifyEmail(email: string, code: string) {
+        const { data } = await apiClient.post<ApiResponse<null>>(
+            "/auth/verify-email", { email, code }
+        );
+        return data;
+    },
+
+    async resendVerification(email: string) {
+        const { data } = await apiClient.post<ApiResponse<{ resend_after_seconds: number }>>(
+            "/auth/resend-verification", { email }
+        );
+        return data;
+    },
+
     async registerStudent(payload: RegisterRequest) {
         const { data } = await apiClient.post<ApiResponse<RegisterResponseData>>(
             "/auth/register/student",
@@ -27,10 +41,9 @@ export const authService = {
         return data;
     },
 
-    async refresh(refreshToken: string) {
-        const { data } = await apiClient.post<ApiResponse<TokenResponse>>(
-            "/auth/refresh",
-            { refresh_token: refreshToken }
+    async refresh() {
+        const { data } = await apiClient.post<ApiResponse<{ expires_at: string }>>(
+            "/auth/refresh"
         );
         return data;
     },

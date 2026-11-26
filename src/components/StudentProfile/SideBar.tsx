@@ -13,7 +13,7 @@ const navItems = [
     { label: "Browse internships", href: "/internships", icon: Search },
     { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
     { label: "Applications", href: "/student/applications", icon: ClipboardList },
-    { label: "My CV", href: "/student/profile/documents", icon: FileText, requiresProfile: true },
+    { label: "My CV", href: "/student/profile/documents", icon: FileText },
     { label: "My profile", href: "/student/profile", icon: User },
 ];
 
@@ -25,11 +25,11 @@ export default function SideBar() {
     const isApplications = pathname === "/student/applications";
     const usesPaperLayout = isDashboard || isProfileEditor || isApplications;
     const [isOpen, setIsOpen] = useState(false);
-    const { profile, fetchProfile } = useStudentProfileStore();
+    const { profile, hasLoaded, loading, fetchProfile } = useStudentProfileStore();
 
     useEffect(() => {
-        if (!profile && !isProfileView && !isProfileEditor) void fetchProfile();
-    }, [profile, fetchProfile, isProfileView, isProfileEditor]);
+        if (!hasLoaded && !loading && !isProfileView && !isProfileEditor) void fetchProfile();
+    }, [hasLoaded, loading, fetchProfile, isProfileView, isProfileEditor]);
 
     const initials = profile?.full_name
         ? profile.full_name.split(" ").map((name) => name[0]).join("").toUpperCase().slice(0, 2)
@@ -62,7 +62,7 @@ export default function SideBar() {
 
             <div id="student-navigation" className={`${isOpen ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto ${usesPaperLayout ? "min-[60rem]:flex" : "md:flex"}`}>
                 <nav aria-label="Main navigation" className={`grid gap-3 border-t border-border pt-6 pr-0 ${usesPaperLayout ? "pb-2 pl-4 min-[60rem]:border-t-0" : "pb-3 pl-3 md:border-t-0"}`}>
-                    {navItems.filter(({ requiresProfile }) => !requiresProfile || profile !== null).map(({ label, href, icon: Icon }) => {
+                    {navItems.map(({ label, href, icon: Icon }) => {
                         const isActive = pathname === href || (href === "/student/profile" && pathname === "/student/profile/upsert");
 
                         return (

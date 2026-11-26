@@ -112,7 +112,7 @@ const InternshipEditForm = ({
                 setLoadError(null)
 
                 const response =
-                    await internshipService.getInternshipById(
+                    await internshipService.getMyInternshipById(
                         id
                     )
 

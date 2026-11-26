@@ -26,6 +26,15 @@ export const internshipService = {
         return data;
     },
 
+    /** Employer: get my internship, including private drafts */
+    async getMyInternshipById(id: string, signal?: AbortSignal) {
+        const { data } = await apiClient.get<ApiResponse<Internship>>(
+            `/recruiters/me/internships/${id}`,
+            { signal }
+        );
+        return data;
+    },
+
     /** Student: submit an application for an internship */
     async applyForInternship(id: string) {
         const { data } = await apiClient.post<ApiResponse<unknown>>(

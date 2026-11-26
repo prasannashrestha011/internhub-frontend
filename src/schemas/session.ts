@@ -6,6 +6,6 @@ export const sessionResponse = z.object({
         id: z.string().uuid(),
         email: z.string().email(),
         full_name: z.string(),
-        role: z.enum(["student", "employer", "admin"]),
+        role: z.enum(["student", "employer"]),
     }),
 });

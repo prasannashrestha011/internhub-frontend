@@ -194,13 +194,6 @@ export const EmployerProfileForm: React.FC<Props> = ({
                 </div>
             </div>
 
-
-            {initialData?.verification_status === 'pending' && (
-                <div className="rounded-lg border border-warning/30 bg-warning-subtle/70 p-4 text-sm font-medium text-warning-active">
-                    An admin will review your company profile before you can publish internships.
-                </div>
-            )}
-
             {/* Action Buttons */}
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                 {onCancel && (

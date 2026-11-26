@@ -81,8 +81,7 @@ export interface CreateInternshipInput {
     status: InternshipStatus;
 }
 
-export interface UpdateInternshipInput extends Partial<CreateInternshipInput> {
-}
+export type UpdateInternshipInput = Partial<CreateInternshipInput>;
 
 export interface InternshipSearchQueryParams {
     q?: string;

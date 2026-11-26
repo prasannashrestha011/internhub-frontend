@@ -33,8 +33,8 @@
   --employer-measure: 1280px;
 }
 
-body:has(:is(.recruiter-workspace, .admin-workspace)),
-:is(.recruiter-workspace, .admin-workspace) {
+body:has(.recruiter-workspace),
+.recruiter-workspace {
   --background: var(--workspace-paper);
   --foreground: var(--workspace-ink);
   --surface: var(--workspace-surface);
@@ -71,44 +71,44 @@ body:has(:is(.recruiter-workspace, .admin-workspace)),
   scrollbar-color: var(--workspace-control) var(--workspace-paper);
 }
 
-:is(.recruiter-workspace, .admin-workspace) ::selection {
+.recruiter-workspace ::selection {
   background: var(--workspace-selection);
   color: var(--foreground);
 }
 
-:is(.recruiter-workspace, .admin-workspace) :focus-visible {
+.recruiter-workspace :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 4px;
 }
 
-:is(.recruiter-workspace, .admin-workspace) :is(input, textarea) {
+.recruiter-workspace :is(input, textarea) {
   caret-color: var(--primary);
 }
 
-:is(.recruiter-workspace, .admin-workspace) .workspace-page-title {
+.recruiter-workspace .workspace-page-title {
   font-weight: 500;
   letter-spacing: -0.03em;
 }
 
-:is(.recruiter-workspace, .admin-workspace) .workspace-section-title {
+.recruiter-workspace .workspace-section-title {
   font-weight: 500;
 }
 
-:is(.recruiter-workspace, .admin-workspace) [data-slot="card"] {
+.recruiter-workspace [data-slot="card"] {
   border: 1px solid var(--border);
   box-shadow: none;
 }
 
-:is(.recruiter-workspace, .admin-workspace) :is([data-slot="button"], [data-slot="select-trigger"]) {
+.recruiter-workspace :is([data-slot="button"], [data-slot="select-trigger"]) {
   min-height: 44px;
   transition-property: color, background-color, border-color;
 }
 
-:is(.recruiter-workspace, .admin-workspace) :is([data-slot="input"], [data-slot="select-trigger"]) {
+.recruiter-workspace :is([data-slot="input"], [data-slot="select-trigger"]) {
   background-color: var(--surface);
 }
 
-:is(.recruiter-workspace, .admin-workspace) :is(.recruiter-page, .admin-page) {
+.recruiter-workspace .recruiter-page {
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
@@ -116,15 +116,15 @@ body:has(:is(.recruiter-workspace, .admin-workspace)),
 }
 
 @media (min-width: 640px) {
-  :is(.recruiter-workspace, .admin-workspace) :is(.recruiter-page, .admin-page) {
+  .recruiter-workspace .recruiter-page {
     padding: 40px 32px 56px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.recruiter-workspace, .admin-workspace) *,
-  :is(.recruiter-workspace, .admin-workspace) *::before,
-  :is(.recruiter-workspace, .admin-workspace) *::after {
+  .recruiter-workspace *,
+  .recruiter-workspace *::before,
+  .recruiter-workspace *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
@@ -272,16 +272,6 @@ body:has(.recruiter-workspace),
   gap: var(--employer-space-lg);
 }
 
-.recruiter-workspace .employer-approval {
-  gap: var(--employer-space-sm);
-  font-size: 0.8125rem;
-}
-
-.recruiter-workspace .employer-approval > span:first-child {
-  font-weight: 600;
-  color: var(--foreground);
-}
-
 .recruiter-workspace .employer-recent-postings [data-slot="card-header"] {
   padding: var(--employer-space-lg);
 }
@@ -402,11 +392,6 @@ body:has(.recruiter-workspace),
   background: transparent;
 }
 
-.recruiter-workspace .employer-profile-card [data-slot="card-content"] > dl {
-  padding-bottom: var(--employer-space-lg);
-  border-bottom: 1px solid var(--border);
-}
-
 .recruiter-workspace .employer-profile-form {
   max-width: 960px;
 }
@@ -447,22 +432,6 @@ body:has(.recruiter-workspace),
     padding-inline: var(--employer-space-2xl);
   }
 
-  .recruiter-workspace .employer-profile-card [data-slot="card-content"] {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: var(--employer-space-xl);
-  }
-
-  .recruiter-workspace .employer-profile-card dl {
-    grid-column: 1 / -1;
-  }
-
-  .recruiter-workspace .employer-profile-card section:last-child {
-    border-top: 0;
-    border-left: 1px solid var(--border);
-    padding-top: 0;
-    padding-left: var(--employer-space-xl);
-  }
 }
 
 @media (max-width: 639px) {

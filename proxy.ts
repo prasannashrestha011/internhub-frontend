@@ -3,9 +3,9 @@ import type { NextRequest } from 'next/server';
 import { sessionResponse } from './src/schemas/session';
 
 // Routes requiring authentication
-const protectedRoutes = ['/dashboard', '/profile', '/student', '/recruiter', '/admin', '/company', '/jobs', '/applications'];
+const protectedRoutes = ['/dashboard', '/profile', '/student', '/recruiter', '/company', '/jobs', '/applications'];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     const { pathname } = req.nextUrl;
     const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
     if (!isProtectedRoute) return NextResponse.next();
